@@ -241,7 +241,8 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   <div class="tog"><div><span data-t="optWh">Incluir itens só da planilha Warehouse</span><small data-t="optWhD">Itens antigos que não estão na lista semanal</small></div><label class="switch"><input type="checkbox" id="optWh"><span></span></label></div>
   <div class="tog"><div><span>Idioma / Language</span></div><select id="optLang" class="inp" style="width:auto;height:38px"><option value="en">English</option><option value="pt">Português</option></select></div>
   <div class="sec" data-t="secDanger">Nova contagem</div>
-  <button class="btn danger block" data-act="reset" style="margin-top:8px" data-t="reset">Zerar tudo e começar nova contagem</button>
+  <button class="btn danger block" data-act="reset" style="margin-top:8px" id="resetBtn">Clear this count</button>
+  <small id="resetInfo" style="display:block;color:var(--muted);font-size:12px;margin-top:6px;text-align:center"></small>
   <div style="text-align:center;color:var(--muted);font-size:12px;margin-top:14px" id="verInfo"></div>
 </div>
 
@@ -262,7 +263,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 <script src="data/warehouse.js"></script>
 <script>
 /* ======================= CONFIG ======================= */
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 /* two counts in the same sheet: weekly and end of year (each pair = list tab + count tab) */
 const MODES = { weekly: { tab: 'Stock Count - Warehouse' }, eoy: { tab: 'EOY Stock Count - Warehouse 2026' }, mibet: { tab: 'Mibet end monthly inventory' } };
 let MODE = MODES[localStorage.getItem('sc.mode')] ? localStorage.getItem('sc.mode') : 'weekly';
@@ -277,21 +278,21 @@ const T = {
     lPacks:'Qtd (caixa/pallet)',lPer:'Itens por pack',addLine:'Adicionar linha',totalUnits:'Total contado',note:'Observação',zero:'Não tem (0)',unmark:'Desmarcar',cancel:'Cancelar',save:'Salvar ✓ contado',
     menu:'Menu',secExport:'Exportar',expSheet:'Planilha (formato 2 linhas)',expSheetD:'CSV igual à aba “Stock Count - Warehouse”: linha 1 multiplicador, linha 2 itens por pack',copySheet:'Copiar para colar na planilha',copySheetD:'Mesmo formato 2 linhas, pronto para Ctrl+V no Google Sheets',expSummary:'Resumo (1 linha por item)',expSummaryD:'Total contado, sistema, diferença, hora e detalhamento',
     secTeam:'Equipe / backup',backup:'Salvar backup da contagem',backupD:'Arquivo .json para juntar contagens de vários celulares',import:'Juntar contagem de outro celular',importD:'Importa um backup .json (mantém o mais recente de cada item)',addItem:'Adicionar item fora da lista',addItemD:'Para algo encontrado no galpão que não está cadastrado',
-    secSettings:'Ajustes',optSys:'Mostrar quantidade do sistema',optSysD:'Desligue para contagem “às cegas”',optWh:'Incluir itens só da planilha Warehouse',optWhD:'Itens antigos que não estão na lista semanal',secDanger:'Nova contagem',reset:'Zerar tudo e começar nova contagem',
+    secSettings:'Ajustes',optSys:'Mostrar quantidade do sistema',optSysD:'Desligue para contagem “às cegas”',optWh:'Incluir itens só da planilha Warehouse',optWhD:'Itens antigos que não estão na lista semanal',secDanger:'Nova contagem',reset:'Zerar a contagem {mode} e começar de novo',resetKeep:'As outras contagens ficam guardadas: {others}',nCounted:'{n} contados',
     fName:'Nome / descrição',fBrand:'Marca',fCat:'Categoria',fCode:'Código / ID (opcional)',addAndCount:'Adicionar e contar',
     search:'Buscar: marca, modelo, 5kw, ID, código…',all:'Todas',allBrands:'Todas as marcas',system:'Sistema',counted:'Contado',diff:'Diferença',notInList:'Fora da lista',custom:'Novo',
     updated:'Lista atualizada',offline:'Sem internet — usando lista salva de',snapshot:'Usando lista embutida (offline)',offlineNoData:'Sem internet e nenhuma lista salva ainda. Conecte-se uma vez para baixar a lista.',loading:'Carregando lista…',items:'itens',noResults:'Nada encontrado.',addThis:'Adicionar como item fora da lista',
-    copied:'Copiado! Cole na planilha com Ctrl+V',send:'Enviar para a planilha Google',conn:'Conexão com a planilha Google',connD:'URL e chave do Apps Script',connUrl:'URL do Apps Script',connKey:'Chave',testConn:'Testar conexão',shareConn:'Copiar link p/ equipe',needConn:'Configure a conexão com a planilha primeiro (Ajustes)',modeWeekly:'Semanal',modeEoy:'Final de ano',modeMibet:'Mibet',lastCount:'Última contagem',products:'produtos',sProducts:'Produtos',sideStock:'estoque',eoyNeedConn:'Esta lista vem pela conexão com a planilha. Abra o link da equipe ou configure no menu.',sendQ:'Enviar {n} itens contados para a aba “{tab}”? As linhas desses itens serão substituídas.',sending:'Enviando…',sentOk:'Planilha atualizada: {u} atualizados, {a} adicionados',sendFail:'Falha ao enviar:',connOk:'Conectado:',connLinkCopied:'Link copiado. Quem abrir esse link já fica conectado.',connSaved:'Conexão salva',nothingToSend:'Nenhum item contado ainda',lastSent:'Último envio',newSince:'novos/alterados desde então',notSent:'Grava na aba de contagem; as fórmulas da planilha atualizam sozinhas',saved:'Salvo',resetQ:'Apagar TODAS as contagens deste aparelho? Faça um backup antes se precisar.',resetDone:'Contagem zerada',imported:'Contagens juntadas:',badFile:'Arquivo inválido',
+    copied:'Copiado! Cole na planilha com Ctrl+V',send:'Enviar para a planilha Google',conn:'Conexão com a planilha Google',connD:'URL e chave do Apps Script',connUrl:'URL do Apps Script',connKey:'Chave',testConn:'Testar conexão',shareConn:'Copiar link p/ equipe',needConn:'Configure a conexão com a planilha primeiro (Ajustes)',modeWeekly:'Semanal',modeEoy:'Final de ano',modeMibet:'Mibet',lastCount:'Última contagem',products:'produtos',sProducts:'Produtos',sideStock:'estoque',eoyNeedConn:'Esta lista vem pela conexão com a planilha. Abra o link da equipe ou configure no menu.',sendQ:'Enviar {n} itens contados para a aba “{tab}”? As linhas desses itens serão substituídas.',sending:'Enviando…',sentOk:'Planilha atualizada: {u} atualizados, {a} adicionados',sendFail:'Falha ao enviar:',connOk:'Conectado:',connLinkCopied:'Link copiado. Quem abrir esse link já fica conectado.',connSaved:'Conexão salva',nothingToSend:'Nenhum item contado ainda',lastSent:'Último envio',newSince:'novos/alterados desde então',notSent:'Grava na aba de contagem; as fórmulas da planilha atualizam sozinhas',saved:'Salvo',resetQ:'Apagar todas as contagens {mode} deste aparelho?\n\nAs outras contagens ({others}) NÃO serão apagadas.\nFaça um backup antes se precisar.',resetDone:'Contagem {mode} zerada',imported:'Contagens juntadas:',badFile:'Arquivo inválido',
     newVersion:'Nova versão disponível',update:'Atualizar',refreshing:'Atualizando lista…',countedAt:'Contado em',none:'—',ofSystem:'sistema',needName:'Digite um nome'},
   en:{appTitle:'Stock Count',sTotal:'Items',sDone:'Counted',sPend:'Pending',sDiff:'Difference',fAll:'All',fPending:'Pending',fDone:'Counted',fDiff:'With difference',export:'Export',
     lPacks:'Qty (box/pallet)',lPer:'Items per pack',addLine:'Add line',totalUnits:'Total counted',note:'Note',zero:'None here (0)',unmark:'Unmark',cancel:'Cancel',save:'Save ✓ counted',
     menu:'Menu',secExport:'Export',expSheet:'Spreadsheet (2-row format)',expSheetD:'CSV like the “Stock Count - Warehouse” tab: row 1 multiplier, row 2 items per pack',copySheet:'Copy to paste into the sheet',copySheetD:'Same 2-row format, ready for Ctrl+V in Google Sheets',expSummary:'Summary (1 row per item)',expSummaryD:'Counted total, system, difference, time and breakdown',
     secTeam:'Team / backup',backup:'Save count backup',backupD:'.json file to merge counts from several phones',import:'Merge count from another phone',importD:'Imports a .json backup (keeps the newest per item)',addItem:'Add item not on the list',addItemD:'For something found in the warehouse that is not registered',
-    secSettings:'Settings',optSys:'Show system quantity',optSysD:'Turn off for a blind count',optWh:'Include Warehouse-sheet-only items',optWhD:'Old items that are not on the weekly list',secDanger:'New count',reset:'Clear everything and start a new count',
+    secSettings:'Settings',optSys:'Show system quantity',optSysD:'Turn off for a blind count',optWh:'Include Warehouse-sheet-only items',optWhD:'Old items that are not on the weekly list',secDanger:'New count',reset:'Clear the {mode} count and start again',resetKeep:'The other counts are kept: {others}',nCounted:'{n} counted',
     fName:'Name / description',fBrand:'Brand',fCat:'Category',fCode:'Code / ID (optional)',addAndCount:'Add and count',
     search:'Search: brand, model, 5kw, ID, code…',all:'All',allBrands:'All brands',system:'System',counted:'Counted',diff:'Difference',notInList:'Not on list',custom:'New',
     updated:'List updated',offline:'Offline — using list saved on',snapshot:'Using built-in list (offline)',offlineNoData:'Offline and no saved list yet. Connect once to download the list.',loading:'Loading list…',items:'items',noResults:'Nothing found.',addThis:'Add as item not on the list',
-    copied:'Copied! Paste into the sheet with Ctrl+V',send:'Send to Google Sheet',conn:'Google Sheet connection',connD:'Apps Script URL and key',connUrl:'Apps Script URL',connKey:'Key',testConn:'Test connection',shareConn:'Copy team link',needConn:'Set up the Google Sheet connection first (Settings)',modeWeekly:'Weekly',modeEoy:'End of Year',modeMibet:'Mibet',lastCount:'Last count',products:'products',sProducts:'Products',sideStock:'stock',eoyNeedConn:'This list loads through the sheet connection. Open the team link or set it up in the menu.',sendQ:'Send {n} counted items to the “{tab}” tab? Those items\' rows will be overwritten.',sending:'Sending…',sentOk:'Sheet updated: {u} updated, {a} added',sendFail:'Send failed:',connOk:'Connected:',connLinkCopied:'Link copied. Anyone who opens it is connected.',connSaved:'Connection saved',nothingToSend:'Nothing counted yet',lastSent:'Last sent',newSince:'new/changed since',notSent:'Writes into the count tab; the sheet formulas update by themselves',saved:'Saved',resetQ:'Delete ALL counts on this device? Save a backup first if needed.',resetDone:'Count cleared',imported:'Counts merged:',badFile:'Invalid file',
+    copied:'Copied! Paste into the sheet with Ctrl+V',send:'Send to Google Sheet',conn:'Google Sheet connection',connD:'Apps Script URL and key',connUrl:'Apps Script URL',connKey:'Key',testConn:'Test connection',shareConn:'Copy team link',needConn:'Set up the Google Sheet connection first (Settings)',modeWeekly:'Weekly',modeEoy:'End of Year',modeMibet:'Mibet',lastCount:'Last count',products:'products',sProducts:'Products',sideStock:'stock',eoyNeedConn:'This list loads through the sheet connection. Open the team link or set it up in the menu.',sendQ:'Send {n} counted items to the “{tab}” tab? Those items\' rows will be overwritten.',sending:'Sending…',sentOk:'Sheet updated: {u} updated, {a} added',sendFail:'Send failed:',connOk:'Connected:',connLinkCopied:'Link copied. Anyone who opens it is connected.',connSaved:'Connection saved',nothingToSend:'Nothing counted yet',lastSent:'Last sent',newSince:'new/changed since',notSent:'Writes into the count tab; the sheet formulas update by themselves',saved:'Saved',resetQ:'Delete all {mode} counts on this device?\n\nThe other counts ({others}) will NOT be deleted.\nSave a backup first if needed.',resetDone:'{mode} count cleared',imported:'Counts merged:',badFile:'Invalid file',
     newVersion:'New version available',update:'Update',refreshing:'Refreshing list…',countedAt:'Counted at',none:'—',ofSystem:'system',needName:'Type a name'}
 };
 const CAT = {
@@ -714,7 +715,13 @@ function doAction(act) {
   else if (act === 'send') sendToSheet();
   else if (act === 'testConn') testConn();
   else if (act === 'shareConn') shareConn();
-  else if (act === 'reset') { if (confirm(t('resetQ'))) { S.counts = {}; saveCounts(); closeSheets(); render(); toast(t('resetDone')); } }
+  else if (act === 'reset') {
+    const o = { mode: modeName(MODE), others: otherCounts() };
+    if (confirm(tf('resetQ', o))) {   // only this mode's storage: the other counts stay
+      S.counts = {}; saveCounts(); S.custom = []; saveCustom(); delete S.sync[LK('lastAt')]; saveSync();
+      buildItems(localStorage.getItem(LK('sc.csv')) || ''); closeSheets(); render(); resetLabel(); toast(tf('resetDone', o));
+    }
+  }
 }
 function openAdd() {
   $('#aName').value = S.f.q || ''; $('#aBrand').value = ''; $('#aCode').value = '';
@@ -758,7 +765,7 @@ $('#fileIn').onchange = e => { const f = e.target.files[0]; if (f) importBackup(
 $('#optSys').checked = S.opt.sys; $('#optWh').checked = S.opt.wh;
 $('#optSys').onchange = e => { S.opt.sys = e.target.checked; saveOpt(); render(); };
 $('#optWh').onchange = e => { S.opt.wh = e.target.checked; saveOpt(); if (S.f.cat === 'NL' && !S.opt.wh) S.f.cat = 'ALL'; render(); };
-$('#optLang').onchange = e => { lang = e.target.value; localStorage.setItem('sc.lang', lang); applyLang(); S.items.forEach(i => Object.assign(i, mkItem(i))); render(); };
+$('#optLang').onchange = e => { lang = e.target.value; localStorage.setItem('sc.lang', lang); applyLang(); resetLabel(); S.items.forEach(i => Object.assign(i, mkItem(i))); render(); };
 $('#aCancel').onclick = closeSheets;
 $('#aSave').onclick = () => {
   const name = $('#aName').value.trim(); if (!name) return toast(t('needName'));
@@ -844,6 +851,14 @@ $('#optUrl').value = S.sync.url || ''; $('#optKey').value = S.sync.key || '';
 $('#optUrl').onchange = readConnInputs; $('#optKey').onchange = readConnInputs;
 $('#btnMenu').addEventListener('click', sendInfo); $('#fabExport').addEventListener('click', sendInfo);
 
+/* per-mode "clear" button */
+const MODE_KEY = { weekly: 'modeWeekly', eoy: 'modeEoy', mibet: 'modeMibet' };
+const modeName = m => t(MODE_KEY[m]);
+const countedIn = m => { try { return Object.values(JSON.parse(localStorage.getItem(m === 'weekly' ? 'sc.counts' : 'sc.counts.' + m) || '{}')).filter(c => c.done).length; } catch (_) { return 0; } };
+const otherCounts = () => Object.keys(MODES).filter(m => m !== MODE).map(m => modeName(m) + ' · ' + tf('nCounted', { n: countedIn(m) })).join(', ');
+function resetLabel() { $('#resetBtn').textContent = tf('reset', { mode: modeName(MODE) }); $('#resetInfo').textContent = tf('resetKeep', { others: otherCounts() }); }
+$('#btnMenu').addEventListener('click', resetLabel);
+
 /* weekly / end of year switch */
 function applyMode() {
   Object.keys(MODES).forEach(m => document.body.classList.toggle(m, m !== 'weekly' && MODE === m));
@@ -855,7 +870,7 @@ function setMode(m) {
   S.counts = JSON.parse(localStorage.getItem(LK('sc.counts')) || '{}');
   S.custom = JSON.parse(localStorage.getItem(LK('sc.custom')) || '[]');
   S.items = []; S.byId = {}; S.f.q = ''; S.f.cat = 'ALL'; S.f.brand = 'ALL'; $('#q').value = ''; $('#qClear').classList.add('hidden');
-  applyMode(); closeSheets();
+  applyMode(); closeSheets(); resetLabel();
   const c = localStorage.getItem(LK('sc.csv')); if (c) buildItems(c);
   render(); window.scrollTo({ top: 0 }); loadData(); stickyOffsets();
 }
