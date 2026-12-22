@@ -31,6 +31,11 @@ button{cursor:pointer}
 /* header */
 header{position:relative;z-index:20;background:var(--head);color:var(--head-ink);padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
 .hrow{display:flex;align-items:center;gap:10px}
+.modesw{display:flex;gap:4px;margin-top:10px;background:rgba(255,255,255,.08);border-radius:10px;padding:3px}
+.modesw button{flex:1;border:0;background:transparent;color:#cbd5e1;font-weight:700;font-size:13px;padding:7px 6px;border-radius:8px}
+.modesw button.on{background:var(--accent);color:var(--accent-ink)}
+body.eoy .modesw button.on,body.eoy .logo{background:#38bdf8;color:#04202e}
+body.eoy .bar i{background:#38bdf8}
 .logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
 .htitle{flex:1;min-width:0}
 .htitle b{display:block;font-size:16px;letter-spacing:.2px}
@@ -152,6 +157,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
     <button class="iconbtn" id="btnRefresh" aria-label="Atualizar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
     <button class="iconbtn" id="btnMenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   </div>
+  <div class="modesw" id="modeSw" role="tablist"><button data-m="weekly" data-t="modeWeekly">Weekly count</button><button data-m="eoy" data-t="modeEoy">End of Year 2026</button></div>
   <div class="progress"><div class="bar"><i id="pbar"></i></div><span id="ppct">0%</span></div>
   <div class="stats">
     <div class="stat"><b id="sTotal">0</b><span data-t="sTotal">Itens</span></div>
@@ -251,7 +257,11 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 <script src="data/warehouse.js"></script>
 <script>
 /* ======================= CONFIG ======================= */
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
+/* two counts in the same sheet: weekly and end of year (each pair = list tab + count tab) */
+const MODES = { weekly: { tab: 'Stock Count - Warehouse' }, eoy: { tab: 'EOY Stock Count - Warehouse 2026' } };
+let MODE = localStorage.getItem('sc.mode') === 'eoy' ? 'eoy' : 'weekly';
+const LK = k => MODE === 'eoy' ? k + '.eoy' : k;   // per-mode storage key
 const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS8ZvChgOeylPzSjN_g-8slVZqJa4-aYnYP-_7b-AaX3pJbY5lxa3ER8sepJvS_gJ0An1PPIYe90p-V/pub?gid=337423638&single=true&output=csv';
 const SLOTS = 12; // columns F..Q in the sheet
 
@@ -265,7 +275,7 @@ const T = {
     fName:'Nome / descrição',fBrand:'Marca',fCat:'Categoria',fCode:'Código / ID (opcional)',addAndCount:'Adicionar e contar',
     search:'Buscar: marca, modelo, 5kw, ID, código…',all:'Todas',allBrands:'Todas as marcas',system:'Sistema',counted:'Contado',diff:'Diferença',notInList:'Fora da lista',custom:'Novo',
     updated:'Lista atualizada',offline:'Sem internet — usando lista salva de',snapshot:'Usando lista embutida (offline)',offlineNoData:'Sem internet e nenhuma lista salva ainda. Conecte-se uma vez para baixar a lista.',loading:'Carregando lista…',items:'itens',noResults:'Nada encontrado.',addThis:'Adicionar como item fora da lista',
-    copied:'Copiado! Cole na planilha com Ctrl+V',send:'Enviar para a planilha Google',conn:'Conexão com a planilha Google',connD:'URL e chave do Apps Script',connUrl:'URL do Apps Script',connKey:'Chave',testConn:'Testar conexão',shareConn:'Copiar link p/ equipe',needConn:'Configure a conexão com a planilha primeiro (Ajustes)',sendQ:'Enviar {n} itens contados para a aba “Stock Count - Warehouse”? As linhas desses itens serão substituídas.',sending:'Enviando…',sentOk:'Planilha atualizada: {u} atualizados, {a} adicionados',sendFail:'Falha ao enviar:',connOk:'Conectado:',connLinkCopied:'Link copiado. Quem abrir esse link já fica conectado.',connSaved:'Conexão salva',nothingToSend:'Nenhum item contado ainda',lastSent:'Último envio',newSince:'novos/alterados desde então',notSent:'Grava na aba Warehouse; a coluna L atualiza sozinha',saved:'Salvo',resetQ:'Apagar TODAS as contagens deste aparelho? Faça um backup antes se precisar.',resetDone:'Contagem zerada',imported:'Contagens juntadas:',badFile:'Arquivo inválido',
+    copied:'Copiado! Cole na planilha com Ctrl+V',send:'Enviar para a planilha Google',conn:'Conexão com a planilha Google',connD:'URL e chave do Apps Script',connUrl:'URL do Apps Script',connKey:'Chave',testConn:'Testar conexão',shareConn:'Copiar link p/ equipe',needConn:'Configure a conexão com a planilha primeiro (Ajustes)',modeWeekly:'Contagem semanal',modeEoy:'Final de ano 2026',eoyNeedConn:'A lista de final de ano vem pela conexão com a planilha. Abra o link da equipe ou configure no menu.',sendQ:'Enviar {n} itens contados para a aba “{tab}”? As linhas desses itens serão substituídas.',sending:'Enviando…',sentOk:'Planilha atualizada: {u} atualizados, {a} adicionados',sendFail:'Falha ao enviar:',connOk:'Conectado:',connLinkCopied:'Link copiado. Quem abrir esse link já fica conectado.',connSaved:'Conexão salva',nothingToSend:'Nenhum item contado ainda',lastSent:'Último envio',newSince:'novos/alterados desde então',notSent:'Grava na aba de contagem; as fórmulas da planilha atualizam sozinhas',saved:'Salvo',resetQ:'Apagar TODAS as contagens deste aparelho? Faça um backup antes se precisar.',resetDone:'Contagem zerada',imported:'Contagens juntadas:',badFile:'Arquivo inválido',
     newVersion:'Nova versão disponível',update:'Atualizar',refreshing:'Atualizando lista…',countedAt:'Contado em',none:'—',ofSystem:'sistema',needName:'Digite um nome'},
   en:{appTitle:'Stock Count',sTotal:'Items',sDone:'Counted',sPend:'Pending',sDiff:'Difference',fAll:'All',fPending:'Pending',fDone:'Counted',fDiff:'With difference',export:'Export',
     lPacks:'Qty (box/pallet)',lPer:'Items per pack',addLine:'Add line',totalUnits:'Total counted',note:'Note',zero:'None here (0)',unmark:'Unmark',cancel:'Cancel',save:'Save ✓ counted',
@@ -275,14 +285,15 @@ const T = {
     fName:'Name / description',fBrand:'Brand',fCat:'Category',fCode:'Code / ID (optional)',addAndCount:'Add and count',
     search:'Search: brand, model, 5kw, ID, code…',all:'All',allBrands:'All brands',system:'System',counted:'Counted',diff:'Difference',notInList:'Not on list',custom:'New',
     updated:'List updated',offline:'Offline — using list saved on',snapshot:'Using built-in list (offline)',offlineNoData:'Offline and no saved list yet. Connect once to download the list.',loading:'Loading list…',items:'items',noResults:'Nothing found.',addThis:'Add as item not on the list',
-    copied:'Copied! Paste into the sheet with Ctrl+V',send:'Send to Google Sheet',conn:'Google Sheet connection',connD:'Apps Script URL and key',connUrl:'Apps Script URL',connKey:'Key',testConn:'Test connection',shareConn:'Copy team link',needConn:'Set up the Google Sheet connection first (Settings)',sendQ:'Send {n} counted items to the “Stock Count - Warehouse” tab? Those items\' rows will be overwritten.',sending:'Sending…',sentOk:'Sheet updated: {u} updated, {a} added',sendFail:'Send failed:',connOk:'Connected:',connLinkCopied:'Link copied. Anyone who opens it is connected.',connSaved:'Connection saved',nothingToSend:'Nothing counted yet',lastSent:'Last sent',newSince:'new/changed since',notSent:'Writes into the Warehouse tab; column L updates by itself',saved:'Saved',resetQ:'Delete ALL counts on this device? Save a backup first if needed.',resetDone:'Count cleared',imported:'Counts merged:',badFile:'Invalid file',
+    copied:'Copied! Paste into the sheet with Ctrl+V',send:'Send to Google Sheet',conn:'Google Sheet connection',connD:'Apps Script URL and key',connUrl:'Apps Script URL',connKey:'Key',testConn:'Test connection',shareConn:'Copy team link',needConn:'Set up the Google Sheet connection first (Settings)',modeWeekly:'Weekly count',modeEoy:'End of Year 2026',eoyNeedConn:'The End of Year list loads through the sheet connection. Open the team link or set it up in the menu.',sendQ:'Send {n} counted items to the “{tab}” tab? Those items\' rows will be overwritten.',sending:'Sending…',sentOk:'Sheet updated: {u} updated, {a} added',sendFail:'Send failed:',connOk:'Connected:',connLinkCopied:'Link copied. Anyone who opens it is connected.',connSaved:'Connection saved',nothingToSend:'Nothing counted yet',lastSent:'Last sent',newSince:'new/changed since',notSent:'Writes into the count tab; the sheet formulas update by themselves',saved:'Saved',resetQ:'Delete ALL counts on this device? Save a backup first if needed.',resetDone:'Count cleared',imported:'Counts merged:',badFile:'Invalid file',
     newVersion:'New version available',update:'Update',refreshing:'Refreshing list…',countedAt:'Counted at',none:'—',ofSystem:'system',needName:'Type a name'}
 };
 const CAT = {
   PANEL:{pt:'Painéis',en:'Panels',o:1}, INVERTER:{pt:'Inversores',en:'Inverters',o:2}, STORAGE:{pt:'Baterias',en:'Storage',o:3},
   'STORAGE ACCESSORY':{pt:'Acessórios de bateria',en:'Storage accessories',o:4}, 'EV CHARGER':{pt:'Carregadores EV',en:'EV chargers',o:5},
   ACCESSORY:{pt:'Acessórios',en:'Accessories',o:6}, 'ELECTRICAL CONSUMABLE':{pt:'Elétrica / consumíveis',en:'Electrical consumables',o:7},
-  MOUNTING:{pt:'Estrutura / fixação',en:'Mounting',o:8}, OTHER:{pt:'Outros',en:'Other',o:9}
+  MOUNTING:{pt:'Estrutura / fixação',en:'Mounting',o:8}, 'OLD MOUNTING STOCK':{pt:'Estrutura antiga',en:'Old mounting stock',o:9},
+  MISC:{pt:'Diversos',en:'Misc',o:10}, SERVICE:{pt:'Assistência técnica',en:'Service',o:10.5}, 'DISPLAY ONLY':{pt:'Mostruário',en:'Display only',o:11}, OTHER:{pt:'Outros',en:'Other',o:12}
 };
 const WH_GROUP_TO_CAT = {PANELS:'PANEL',INVERTERS:'INVERTER',STORAGE:'STORAGE',ACCESSORIES:'ACCESSORY'};
 const WH_SUB_TO_CAT = {BDC:'STORAGE ACCESSORY',CABLE:'STORAGE ACCESSORY',BACKUP:'STORAGE ACCESSORY','BASE / WALL BRACKET':'STORAGE ACCESSORY',EV:'EV CHARGER',BREAKER:'ELECTRICAL CONSUMABLE',ISOLATOR:'ELECTRICAL CONSUMABLE',LABEL:'ELECTRICAL CONSUMABLE',MC4:'ELECTRICAL CONSUMABLE',CLIP:'ELECTRICAL CONSUMABLE',CONDUIT:'ELECTRICAL CONSUMABLE',MIBET:'MOUNTING'};
@@ -294,14 +305,14 @@ const catLabel = c => (CAT[c] ? CAT[c][lang] : c);
 /* ======================= STATE ======================= */
 const S = {
   items: [], byId: {},
-  counts: JSON.parse(localStorage.getItem('sc.counts') || '{}'),
-  custom: JSON.parse(localStorage.getItem('sc.custom') || '[]'),
+  counts: JSON.parse(localStorage.getItem(LK('sc.counts')) || '{}'),
+  custom: JSON.parse(localStorage.getItem(LK('sc.custom')) || '[]'),
   opt: Object.assign({sys:true, wh:false}, JSON.parse(localStorage.getItem('sc.opt') || '{}')),
   f: {q:'', cat:'ALL', brand:'ALL', status:'all'},
   editing: null, draft: null
 };
-const saveCounts = () => localStorage.setItem('sc.counts', JSON.stringify(S.counts));
-const saveCustom = () => localStorage.setItem('sc.custom', JSON.stringify(S.custom));
+const saveCounts = () => localStorage.setItem(LK('sc.counts'), JSON.stringify(S.counts));
+const saveCustom = () => localStorage.setItem(LK('sc.custom'), JSON.stringify(S.custom));
 const saveOpt = () => localStorage.setItem('sc.opt', JSON.stringify(S.opt));
 
 /* ======================= HELPERS ======================= */
@@ -353,18 +364,27 @@ function shorten(desc, brand) {
 }
 
 /* ======================= DATA ======================= */
-function buildItems(csvText) {
-  const rows = parseCSV(csvText);
+function buildItems(src) {
+  let rows, layout = window.WAREHOUSE_LAYOUT || [];
+  if (/^\s*\{/.test(src || '')) { try { const o = JSON.parse(src); rows = o.list || []; layout = o.layout || []; } catch (_) { rows = []; } }
+  else rows = parseCSV(src || '');
   const head = rows[0] || [];
   const idx = name => head.findIndex(h => norm(h).trim() === norm(name));
   const col = { id: idx('Internal ID'), status: idx('Status'), loc: idx('Location'), brand: idx('Brand'), cls: idx('Class'), code: idx('Code'), desc: idx('Description'), unit: idx('Stock Unit'), onhand: idx('Actual Stock On Hand'), avail: idx('Available Stock'), ns: idx('Netsuite On Hand') };
-  const wh = {}; (window.WAREHOUSE_LAYOUT || []).forEach((w, i) => { if (!wh[w.id]) wh[w.id] = Object.assign({ order: i }, w); });
+  // NetSuite paste without the Status column: every value sits one column to the left of its header
+  const data = rows.slice(1).filter(r => parseInt(r[col.id]));
+  const isLoc = v => /^\s*[A-Z]{2,3}\s*:/.test(v || '');
+  S.shifted = col.status >= 0 && data.length > 0 && data.filter(r => isLoc(r[col.status])).length > data.length / 2 && !data.some(r => isLoc(r[col.loc]));
+  if (S.shifted) { const k = ['loc', 'brand', 'cls', 'code', 'desc', 'unit', 'onhand', 'avail', 'ns'], h = ['Status', 'Location', 'Brand', 'Class', 'Code', 'Description', 'Stock Unit', 'Actual Stock On Hand', 'Available Stock']; k.forEach((x, i) => col[x] = idx(h[i])); }
+  const wh = {}; let lead = true;
+  layout.forEach((w, i) => { if (w.group) lead = false; else if (lead) w = Object.assign({}, w, { group: 'PANELS' }); if (!wh[w.id]) wh[w.id] = Object.assign({ order: i }, w); });
   const items = [], seen = new Set();
   rows.slice(1).forEach(r => {
     const id = String(parseInt(r[col.id]) || '').trim();
     if (!id || seen.has(id)) return; seen.add(id);
     const desc = (r[col.desc] || '').trim(); const brand = brandOf(r[col.brand], desc);
-    const cls = (r[col.cls] || '').trim().toUpperCase() || 'OTHER';
+    let cls = (r[col.cls] || '').trim().toUpperCase() || 'OTHER';
+    if (!CAT[cls] && cls.includes(':')) cls = cls.split(':')[0].trim();
     items.push(mkItem({ id, code: r[col.code] || '', brand, cls: CAT[cls] ? cls : 'OTHER', desc, unit: r[col.unit] || '', ns: num(r[col.ns]), onhand: num(r[col.onhand]), avail: num(r[col.avail]), src: 'list', wh: wh[id] }));
   });
   // warehouse-only items
@@ -386,22 +406,38 @@ function mkItem(o) {
   o.hay = hay + ' ' + hay.replace(/[\s\-_/.,()]+/g, '');
   return o;
 }
-async function loadData(manual) {
-  const info = $('#syncInfo');
-  info.textContent = manual ? t('refreshing') : t('loading');
+let loadSeq = 0;
+async function fetchList() {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), MODE === 'eoy' ? 30000 : 12000);
   try {
-    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
-    const res = await fetch(CSV_URL + '&_=' + Date.now(), { cache: 'no-store', signal: ctl.signal }); clearTimeout(tm);
+    if (MODE === 'eoy') {   // EOY list tab isn't published: read it through the Apps Script
+      if (!S.sync.url || !S.sync.key) throw new Error('needConn');
+      const res = await fetch(S.sync.url + (S.sync.url.includes('?') ? '&' : '?') + 'mode=eoy&action=list&key=' + encodeURIComponent(S.sync.key), { redirect: 'follow', signal: ctl.signal });
+      const r = JSON.parse(await res.text());
+      if (!r.ok || !r.list) throw new Error(r.error || 'bad list');
+      return JSON.stringify({ list: r.list, layout: r.layout || [] });
+    }
+    const res = await fetch(CSV_URL + '&_=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
     if (!res.ok) throw new Error(res.status);
     const txt = await res.text();
     if (!/Internal ID/i.test(txt.slice(0, 500))) throw new Error('bad csv');
-    localStorage.setItem('sc.csv', txt); localStorage.setItem('sc.csvAt', String(Date.now()));
+    return txt;
+  } finally { clearTimeout(tm); }
+}
+async function loadData(manual) {
+  const info = $('#syncInfo'), my = ++loadSeq;
+  info.textContent = manual ? t('refreshing') : t('loading');
+  try {
+    const txt = await fetchList();
+    if (my !== loadSeq) return;   // mode switched meanwhile
+    localStorage.setItem(LK('sc.csv'), txt); localStorage.setItem(LK('sc.csvAt'), String(Date.now()));
     buildItems(txt); info.textContent = `${t('updated')} ${stamp(Date.now(), true)} · ${S.items.filter(i => i.src === 'list').length} ${t('items')}`;
   } catch (e) {
-    const cached = localStorage.getItem('sc.csv');
-    if (cached) { buildItems(cached); info.textContent = `${t('offline')} ${stamp(+localStorage.getItem('sc.csvAt'), true)}`; }
+    if (my !== loadSeq) return;
+    const cached = localStorage.getItem(LK('sc.csv'));
+    if (cached) { buildItems(cached); info.textContent = `${t('offline')} ${stamp(+localStorage.getItem(LK('sc.csvAt')), true)}`; }
     else {
-      info.textContent = '⚠ ' + t('offlineNoData') + ' (' + e.message + ')';
+      info.textContent = '⚠ ' + (e.message === 'needConn' ? t('eoyNeedConn') : t('offlineNoData') + ' (' + e.message + ')');
     }
   }
   render();
@@ -570,7 +606,7 @@ function sheetRows() {
   }
   return rows;
 }
-function exportSheet() { download(`stock-count-sheet_${fileStamp()}.csv`, sheetRows().map(r => r.map(csvCell).join(',')).join('\r\n')); }
+function exportSheet() { download(`stock-count${MODE === 'eoy' ? '-eoy' : ''}-sheet_${fileStamp()}.csv`, sheetRows().map(r => r.map(csvCell).join(',')).join('\r\n')); }
 async function copySheet() {
   const txt = sheetRows().slice(1).map(r => r.map(v => String(v ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
   try { await navigator.clipboard.writeText(txt); toast(t('copied')); }
@@ -583,9 +619,9 @@ function exportSummary() {
     const c = S.counts[it.id]; const done = !!(c && c.done); const d = diffOf(it);
     rows.push([it.id, it.code, it.brand, CAT[it.cls] ? CAT[it.cls].en : it.cls, it.title, it.desc, done ? 'YES' : 'NO', done ? lineTotal(c.lines) : '', it.src === 'list' ? (it.ns ?? 0) : '', done ? (d === 'NL' ? 'Not at List' : d) : '', done ? stamp(c.ts, true) : '', done ? c.lines.map(([m, q]) => `${m}x${q}`).join(' + ') : '', (c && c.note) || '', it.src]);
   });
-  download(`stock-count-summary_${fileStamp()}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\r\n'));
+  download(`stock-count${MODE === 'eoy' ? '-eoy' : ''}-summary_${fileStamp()}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\r\n'));
 }
-function backup() { download(`stock-count-backup_${fileStamp()}.json`, JSON.stringify({ app: 'wa-stock-count', v: APP_VERSION, at: Date.now(), counts: S.counts, custom: S.custom }, null, 1), 'application/json'); }
+function backup() { download(`stock-count${MODE === 'eoy' ? '-eoy' : ''}-backup_${fileStamp()}.json`, JSON.stringify({ app: 'wa-stock-count', v: APP_VERSION, mode: MODE, at: Date.now(), counts: S.counts, custom: S.custom }, null, 1), 'application/json'); }
 function importBackup(file) {
   const fr = new FileReader();
   fr.onload = () => {
@@ -594,8 +630,8 @@ function importBackup(file) {
       if (!data.counts) throw 0; let n = 0;
       Object.entries(data.counts).forEach(([id, c]) => { const mine = S.counts[id]; if (!mine || (c.ts || 0) > (mine.ts || 0)) { S.counts[id] = c; n++; } });
       (data.custom || []).forEach(c => { if (!S.custom.some(x => x.id === c.id)) S.custom.push(c); });
-      saveCounts(); saveCustom(); buildItems(localStorage.getItem('sc.csv') || ''); render(); toast(`${t('imported')} ${n}`);
-      if (!localStorage.getItem('sc.csv')) loadData();
+      saveCounts(); saveCustom(); buildItems(localStorage.getItem(LK('sc.csv')) || ''); render(); toast(`${t('imported')} ${n}`);
+      if (!localStorage.getItem(LK('sc.csv'))) loadData();
     } catch (_) { toast(t('badFile')); }
   };
   fr.readAsText(file);
@@ -688,7 +724,7 @@ const tf = (k, o) => t(k).replace(/\{(\w+)\}/g, (_, x) => o[x]);
 function sendInfo() {
   const done = Object.entries(S.counts).filter(([, c]) => c.done);
   const fresh = done.filter(([, c]) => !c.sent || c.sent < c.ts).length;
-  $('#sendInfo').textContent = S.sync.lastAt ? `${t('lastSent')} ${stamp(S.sync.lastAt)} · ${fresh} ${t('newSince')}` : t('notSent');
+  $('#sendInfo').textContent = S.sync[LK('lastAt')] ? `${t('lastSent')} ${stamp(S.sync[LK('lastAt')])} · ${fresh} ${t('newSince')}` : t('notSent');
 }
 function readConnInputs() {
   const url = $('#optUrl').value.trim(), key = $('#optKey').value.trim();
@@ -713,13 +749,13 @@ async function sendToSheet() {
   if (!S.sync.url || !S.sync.key) { toast(t('needConn')); openSheet('#menuSheet'); setTimeout(() => $('#connBox').scrollIntoView({ behavior: 'smooth' }), 300); return; }
   const counts = payloadCounts();
   if (!counts.length) return toast(t('nothingToSend'));
-  if (!confirm(tf('sendQ', { n: counts.length }))) return;
+  if (!confirm(tf('sendQ', { n: counts.length, tab: MODES[MODE].tab }))) return;
   closeSheets(); toast(t('sending'));
   try {
-    const r = await postJSON(S.sync.url, { key: S.sync.key, counts });
+    const r = await postJSON(S.sync.url, { key: S.sync.key, mode: MODE, counts });
     if (!r.ok) throw new Error(r.error || 'error');
     const now = Date.now(); counts.forEach(c => { if (S.counts[c.id]) S.counts[c.id].sent = now; });
-    saveCounts(); S.sync.lastAt = now; saveSync(); sendInfo();
+    saveCounts(); S.sync[LK('lastAt')] = now; saveSync(); sendInfo();
     toast(tf('sentOk', { u: r.updated, a: r.added }));
   } catch (e) { toast(t('sendFail') + ' ' + (e.name === 'AbortError' ? 'timeout' : e.message)); }
 }
@@ -728,9 +764,9 @@ async function testConn() {
   if (!S.sync.url || !S.sync.key) return toast(t('needConn'));
   toast('…');
   try {
-    const res = await fetch(S.sync.url + (S.sync.url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(S.sync.key), { redirect: 'follow' });
+    const res = await fetch(S.sync.url + (S.sync.url.includes('?') ? '&' : '?') + 'mode=' + MODE + '&key=' + encodeURIComponent(S.sync.key), { redirect: 'follow' });
     const r = JSON.parse(await res.text());
-    toast(r.ok ? `${t('connOk')} ${r.sheet} · ${r.items} ${t('items')}` : t('sendFail') + ' ' + r.error);
+    toast(r.ok ? `${t('connOk')} ${r.tab || r.sheet} · ${r.items} ${t('items')}` : t('sendFail') + ' ' + r.error);
   } catch (e) { toast(t('sendFail') + ' ' + e.message); }
 }
 async function shareConn() {
@@ -749,10 +785,28 @@ $('#optUrl').value = S.sync.url || ''; $('#optKey').value = S.sync.key || '';
 $('#optUrl').onchange = readConnInputs; $('#optKey').onchange = readConnInputs;
 $('#btnMenu').addEventListener('click', sendInfo); $('#fabExport').addEventListener('click', sendInfo);
 
+/* weekly / end of year switch */
+function applyMode() {
+  document.body.classList.toggle('eoy', MODE === 'eoy');
+  document.querySelectorAll('#modeSw button').forEach(b => { b.classList.toggle('on', b.dataset.m === MODE); b.setAttribute('aria-selected', b.dataset.m === MODE); });
+}
+function setMode(m) {
+  if (!MODES[m] || m === MODE) return;
+  MODE = m; localStorage.setItem('sc.mode', m);
+  S.counts = JSON.parse(localStorage.getItem(LK('sc.counts')) || '{}');
+  S.custom = JSON.parse(localStorage.getItem(LK('sc.custom')) || '[]');
+  S.items = []; S.byId = {}; S.f.q = ''; S.f.cat = 'ALL'; S.f.brand = 'ALL'; $('#q').value = ''; $('#qClear').classList.add('hidden');
+  applyMode(); closeSheets();
+  const c = localStorage.getItem(LK('sc.csv')); if (c) buildItems(c);
+  render(); window.scrollTo({ top: 0 }); loadData(); stickyOffsets();
+}
+$('#modeSw').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); };
+
 /* boot */
 $('#verInfo').textContent = 'v' + APP_VERSION;
+applyMode();
 applyLang(); stickyOffsets();
-const cached = localStorage.getItem('sc.csv'); if (cached) { buildItems(cached); render(); }
+const cached = localStorage.getItem(LK('sc.csv')); if (cached) { buildItems(cached); render(); }
 loadData();
 setTimeout(stickyOffsets, 50);
 
