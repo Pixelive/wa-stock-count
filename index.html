@@ -36,6 +36,11 @@ header{position:relative;z-index:20;background:var(--head);color:var(--head-ink)
 .modesw button.on{background:var(--accent);color:var(--accent-ink)}
 body.eoy .modesw button.on,body.eoy .logo{background:#38bdf8;color:#04202e}
 body.eoy .bar i{background:#38bdf8}
+body.mibet .modesw button.on,body.mibet .logo{background:#34d399;color:#03241a}
+body.mibet .bar i{background:#34d399}
+body.mibet #brandChips,body.mibet .nomb{display:none}
+.side{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}
+.side.mibet{background:#1e3a8a;color:#dbeafe}.side.gosolar{background:#065f46;color:#d1fae5}
 .logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
 .htitle{flex:1;min-width:0}
 .htitle b{display:block;font-size:16px;letter-spacing:.2px}
@@ -157,7 +162,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
     <button class="iconbtn" id="btnRefresh" aria-label="Atualizar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
     <button class="iconbtn" id="btnMenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   </div>
-  <div class="modesw" id="modeSw" role="tablist"><button data-m="weekly" data-t="modeWeekly">Weekly count</button><button data-m="eoy" data-t="modeEoy">End of Year 2026</button></div>
+  <div class="modesw" id="modeSw" role="tablist"><button data-m="weekly" data-t="modeWeekly">Weekly count</button><button data-m="eoy" data-t="modeEoy">End of Year</button><button data-m="mibet" data-t="modeMibet">Mibet</button></div>
   <div class="progress"><div class="bar"><i id="pbar"></i></div><span id="ppct">0%</span></div>
   <div class="stats">
     <div class="stat"><b id="sTotal">0</b><span data-t="sTotal">Itens</span></div>
@@ -245,9 +250,9 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   <div class="grab"></div>
   <h2 data-t="addItem">Adicionar item fora da lista</h2>
   <label class="f" data-t="fName">Nome / descrição</label><input class="inp" id="aName">
-  <label class="f" data-t="fBrand">Marca</label><input class="inp" id="aBrand" list="brandList"><datalist id="brandList"></datalist>
-  <label class="f" data-t="fCat">Categoria</label><select class="inp" id="aCat"></select>
-  <label class="f" data-t="fCode">Código / ID (opcional)</label><input class="inp" id="aCode">
+  <label class="f nomb" data-t="fBrand">Marca</label><input class="inp nomb" id="aBrand" list="brandList"><datalist id="brandList"></datalist>
+  <label class="f nomb" data-t="fCat">Categoria</label><select class="inp nomb" id="aCat"></select>
+  <label class="f nomb" data-t="fCode">Código / ID (opcional)</label><input class="inp nomb" id="aCode">
   <div class="row" style="margin-top:14px"><button class="btn" id="aCancel" data-t="cancel">Cancelar</button><button class="btn pri" id="aSave" data-t="addAndCount">Adicionar e contar</button></div>
 </div>
 
@@ -257,11 +262,12 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 <script src="data/warehouse.js"></script>
 <script>
 /* ======================= CONFIG ======================= */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 /* two counts in the same sheet: weekly and end of year (each pair = list tab + count tab) */
-const MODES = { weekly: { tab: 'Stock Count - Warehouse' }, eoy: { tab: 'EOY Stock Count - Warehouse 2026' } };
-let MODE = localStorage.getItem('sc.mode') === 'eoy' ? 'eoy' : 'weekly';
-const LK = k => MODE === 'eoy' ? k + '.eoy' : k;   // per-mode storage key
+const MODES = { weekly: { tab: 'Stock Count - Warehouse' }, eoy: { tab: 'EOY Stock Count - Warehouse 2026' }, mibet: { tab: 'Mibet end monthly inventory' } };
+let MODE = MODES[localStorage.getItem('sc.mode')] ? localStorage.getItem('sc.mode') : 'weekly';
+const LK = k => MODE === 'weekly' ? k : k + '.' + MODE;   // per-mode storage key
+const SIDES = { mibet: 'MIBET', gosolar: 'Go Solar' };
 const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS8ZvChgOeylPzSjN_g-8slVZqJa4-aYnYP-_7b-AaX3pJbY5lxa3ER8sepJvS_gJ0An1PPIYe90p-V/pub?gid=337423638&single=true&output=csv';
 const SLOTS = 12; // columns F..Q in the sheet
 
@@ -275,7 +281,7 @@ const T = {
     fName:'Nome / descrição',fBrand:'Marca',fCat:'Categoria',fCode:'Código / ID (opcional)',addAndCount:'Adicionar e contar',
     search:'Buscar: marca, modelo, 5kw, ID, código…',all:'Todas',allBrands:'Todas as marcas',system:'Sistema',counted:'Contado',diff:'Diferença',notInList:'Fora da lista',custom:'Novo',
     updated:'Lista atualizada',offline:'Sem internet — usando lista salva de',snapshot:'Usando lista embutida (offline)',offlineNoData:'Sem internet e nenhuma lista salva ainda. Conecte-se uma vez para baixar a lista.',loading:'Carregando lista…',items:'itens',noResults:'Nada encontrado.',addThis:'Adicionar como item fora da lista',
-    copied:'Copiado! Cole na planilha com Ctrl+V',send:'Enviar para a planilha Google',conn:'Conexão com a planilha Google',connD:'URL e chave do Apps Script',connUrl:'URL do Apps Script',connKey:'Chave',testConn:'Testar conexão',shareConn:'Copiar link p/ equipe',needConn:'Configure a conexão com a planilha primeiro (Ajustes)',modeWeekly:'Contagem semanal',modeEoy:'Final de ano 2026',eoyNeedConn:'A lista de final de ano vem pela conexão com a planilha. Abra o link da equipe ou configure no menu.',sendQ:'Enviar {n} itens contados para a aba “{tab}”? As linhas desses itens serão substituídas.',sending:'Enviando…',sentOk:'Planilha atualizada: {u} atualizados, {a} adicionados',sendFail:'Falha ao enviar:',connOk:'Conectado:',connLinkCopied:'Link copiado. Quem abrir esse link já fica conectado.',connSaved:'Conexão salva',nothingToSend:'Nenhum item contado ainda',lastSent:'Último envio',newSince:'novos/alterados desde então',notSent:'Grava na aba de contagem; as fórmulas da planilha atualizam sozinhas',saved:'Salvo',resetQ:'Apagar TODAS as contagens deste aparelho? Faça um backup antes se precisar.',resetDone:'Contagem zerada',imported:'Contagens juntadas:',badFile:'Arquivo inválido',
+    copied:'Copiado! Cole na planilha com Ctrl+V',send:'Enviar para a planilha Google',conn:'Conexão com a planilha Google',connD:'URL e chave do Apps Script',connUrl:'URL do Apps Script',connKey:'Chave',testConn:'Testar conexão',shareConn:'Copiar link p/ equipe',needConn:'Configure a conexão com a planilha primeiro (Ajustes)',modeWeekly:'Semanal',modeEoy:'Final de ano',modeMibet:'Mibet',lastCount:'Última contagem',sideStock:'estoque',eoyNeedConn:'Esta lista vem pela conexão com a planilha. Abra o link da equipe ou configure no menu.',sendQ:'Enviar {n} itens contados para a aba “{tab}”? As linhas desses itens serão substituídas.',sending:'Enviando…',sentOk:'Planilha atualizada: {u} atualizados, {a} adicionados',sendFail:'Falha ao enviar:',connOk:'Conectado:',connLinkCopied:'Link copiado. Quem abrir esse link já fica conectado.',connSaved:'Conexão salva',nothingToSend:'Nenhum item contado ainda',lastSent:'Último envio',newSince:'novos/alterados desde então',notSent:'Grava na aba de contagem; as fórmulas da planilha atualizam sozinhas',saved:'Salvo',resetQ:'Apagar TODAS as contagens deste aparelho? Faça um backup antes se precisar.',resetDone:'Contagem zerada',imported:'Contagens juntadas:',badFile:'Arquivo inválido',
     newVersion:'Nova versão disponível',update:'Atualizar',refreshing:'Atualizando lista…',countedAt:'Contado em',none:'—',ofSystem:'sistema',needName:'Digite um nome'},
   en:{appTitle:'Stock Count',sTotal:'Items',sDone:'Counted',sPend:'Pending',sDiff:'Difference',fAll:'All',fPending:'Pending',fDone:'Counted',fDiff:'With difference',export:'Export',
     lPacks:'Qty (box/pallet)',lPer:'Items per pack',addLine:'Add line',totalUnits:'Total counted',note:'Note',zero:'None here (0)',unmark:'Unmark',cancel:'Cancel',save:'Save ✓ counted',
@@ -285,7 +291,7 @@ const T = {
     fName:'Name / description',fBrand:'Brand',fCat:'Category',fCode:'Code / ID (optional)',addAndCount:'Add and count',
     search:'Search: brand, model, 5kw, ID, code…',all:'All',allBrands:'All brands',system:'System',counted:'Counted',diff:'Difference',notInList:'Not on list',custom:'New',
     updated:'List updated',offline:'Offline — using list saved on',snapshot:'Using built-in list (offline)',offlineNoData:'Offline and no saved list yet. Connect once to download the list.',loading:'Loading list…',items:'items',noResults:'Nothing found.',addThis:'Add as item not on the list',
-    copied:'Copied! Paste into the sheet with Ctrl+V',send:'Send to Google Sheet',conn:'Google Sheet connection',connD:'Apps Script URL and key',connUrl:'Apps Script URL',connKey:'Key',testConn:'Test connection',shareConn:'Copy team link',needConn:'Set up the Google Sheet connection first (Settings)',modeWeekly:'Weekly count',modeEoy:'End of Year 2026',eoyNeedConn:'The End of Year list loads through the sheet connection. Open the team link or set it up in the menu.',sendQ:'Send {n} counted items to the “{tab}” tab? Those items\' rows will be overwritten.',sending:'Sending…',sentOk:'Sheet updated: {u} updated, {a} added',sendFail:'Send failed:',connOk:'Connected:',connLinkCopied:'Link copied. Anyone who opens it is connected.',connSaved:'Connection saved',nothingToSend:'Nothing counted yet',lastSent:'Last sent',newSince:'new/changed since',notSent:'Writes into the count tab; the sheet formulas update by themselves',saved:'Saved',resetQ:'Delete ALL counts on this device? Save a backup first if needed.',resetDone:'Count cleared',imported:'Counts merged:',badFile:'Invalid file',
+    copied:'Copied! Paste into the sheet with Ctrl+V',send:'Send to Google Sheet',conn:'Google Sheet connection',connD:'Apps Script URL and key',connUrl:'Apps Script URL',connKey:'Key',testConn:'Test connection',shareConn:'Copy team link',needConn:'Set up the Google Sheet connection first (Settings)',modeWeekly:'Weekly',modeEoy:'End of Year',modeMibet:'Mibet',lastCount:'Last count',sideStock:'stock',eoyNeedConn:'This list loads through the sheet connection. Open the team link or set it up in the menu.',sendQ:'Send {n} counted items to the “{tab}” tab? Those items\' rows will be overwritten.',sending:'Sending…',sentOk:'Sheet updated: {u} updated, {a} added',sendFail:'Send failed:',connOk:'Connected:',connLinkCopied:'Link copied. Anyone who opens it is connected.',connSaved:'Connection saved',nothingToSend:'Nothing counted yet',lastSent:'Last sent',newSince:'new/changed since',notSent:'Writes into the count tab; the sheet formulas update by themselves',saved:'Saved',resetQ:'Delete ALL counts on this device? Save a backup first if needed.',resetDone:'Count cleared',imported:'Counts merged:',badFile:'Invalid file',
     newVersion:'New version available',update:'Update',refreshing:'Refreshing list…',countedAt:'Counted at',none:'—',ofSystem:'system',needName:'Type a name'}
 };
 const CAT = {
@@ -293,6 +299,7 @@ const CAT = {
   'STORAGE ACCESSORY':{pt:'Acessórios de bateria',en:'Storage accessories',o:4}, 'EV CHARGER':{pt:'Carregadores EV',en:'EV chargers',o:5},
   ACCESSORY:{pt:'Acessórios',en:'Accessories',o:6}, 'ELECTRICAL CONSUMABLE':{pt:'Elétrica / consumíveis',en:'Electrical consumables',o:7},
   MOUNTING:{pt:'Estrutura / fixação',en:'Mounting',o:8}, 'OLD MOUNTING STOCK':{pt:'Estrutura antiga',en:'Old mounting stock',o:9},
+  MIBET:{pt:'Estoque MIBET',en:'MIBET stock',o:0.1}, GOSOLAR:{pt:'Estoque Go Solar',en:'Go Solar stock',o:0.2},
   MISC:{pt:'Diversos',en:'Misc',o:10}, SERVICE:{pt:'Assistência técnica',en:'Service',o:10.5}, 'DISPLAY ONLY':{pt:'Mostruário',en:'Display only',o:11}, OTHER:{pt:'Outros',en:'Other',o:12}
 };
 const WH_GROUP_TO_CAT = {PANELS:'PANEL',INVERTERS:'INVERTER',STORAGE:'STORAGE',ACCESSORIES:'ACCESSORY'};
@@ -368,6 +375,7 @@ function buildItems(src) {
   let rows, layout = window.WAREHOUSE_LAYOUT || [];
   if (/^\s*\{/.test(src || '')) { try { const o = JSON.parse(src); rows = o.list || []; layout = o.layout || []; } catch (_) { rows = []; } }
   else rows = parseCSV(src || '');
+  if (MODE === 'mibet') return buildMibet(src);
   const head = rows[0] || [];
   const idx = name => head.findIndex(h => norm(h).trim() === norm(name));
   const col = { id: idx('Internal ID'), status: idx('Status'), loc: idx('Location'), brand: idx('Brand'), cls: idx('Class'), code: idx('Code'), desc: idx('Description'), unit: idx('Stock Unit'), onhand: idx('Actual Stock On Hand'), avail: idx('Available Stock'), ns: idx('Netsuite On Hand') };
@@ -397,6 +405,23 @@ function buildItems(src) {
   S.custom.forEach(c => { if (!seen.has(c.id)) items.push(mkItem(Object.assign({}, c, { src: 'custom' }))); });
   S.items = items; S.byId = {}; items.forEach(i => S.byId[i.id] = i);
 }
+/* Mibet: each product has two stocks (MIBET and Go Solar), counted separately */
+function buildMibet(src) {
+  let prods = []; try { prods = JSON.parse(src || '{}').mibet || []; } catch (_) {}
+  const items = [], seen = new Set();
+  const add = (p, i, src) => {
+    const key = norm(p.name).replace(/\s+/g, ''); if (!key || seen.has(key)) return; seen.add(key);
+    Object.keys(SIDES).forEach(side => {
+      const it = mkItem({ id: side + ':' + p.name, code: p.loc || '', brand: p.name, cls: side.toUpperCase(), desc: p.name, ns: src === 'list' ? (+p[side] || 0) : null, src, side, product: p.name, ord: i });
+      it.title = SIDES[side]; it.specs = []; it.model = ''; it.pw = 0;
+      it.hay += ' ' + norm(SIDES[side]).replace(/\s+/g, '');
+      items.push(it);
+    });
+  };
+  prods.forEach((p, i) => add(p, i, 'list'));
+  S.custom.forEach((c, i) => add({ name: c.desc, loc: '' }, 1e5 + i, 'custom'));
+  S.items = items; S.byId = {}; items.forEach(i => S.byId[i.id] = i);
+}
 function mkItem(o) {
   const sh = shorten(o.desc, o.brand);
   o.title = sh.title; o.model = sh.model; o.specs = sh.specs;
@@ -408,13 +433,15 @@ function mkItem(o) {
 }
 let loadSeq = 0;
 async function fetchList() {
-  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), MODE === 'eoy' ? 30000 : 12000);
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), MODE === 'weekly' ? 12000 : 30000);
   try {
-    if (MODE === 'eoy') {   // EOY list tab isn't published: read it through the Apps Script
+    if (MODE !== 'weekly') {   // these tabs aren't published: read them through the Apps Script
       if (!S.sync.url || !S.sync.key) throw new Error('needConn');
-      const res = await fetch(S.sync.url + (S.sync.url.includes('?') ? '&' : '?') + 'mode=eoy&action=list&key=' + encodeURIComponent(S.sync.key), { redirect: 'follow', signal: ctl.signal });
+      const res = await fetch(S.sync.url + (S.sync.url.includes('?') ? '&' : '?') + 'mode=' + MODE + '&action=list&key=' + encodeURIComponent(S.sync.key), { redirect: 'follow', signal: ctl.signal });
       const r = JSON.parse(await res.text());
-      if (!r.ok || !r.list) throw new Error(r.error || 'bad list');
+      if (!r.ok) throw new Error(r.error || 'bad list');
+      if (MODE === 'mibet') { if (!r.mibet) throw new Error('bad list'); return JSON.stringify({ mibet: r.mibet }); }
+      if (!r.list) throw new Error('bad list');
       return JSON.stringify({ list: r.list, layout: r.layout || [] });
     }
     const res = await fetch(CSV_URL + '&_=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
@@ -496,13 +523,13 @@ function render() {
   $('#brandChips').innerHTML = bh;
 
   // list
-  const list = filtered().sort((a, b) => (CAT[a.cls]?.o || 99) - (CAT[b.cls]?.o || 99) || a.brand.localeCompare(b.brand) || a.pw - b.pw || a.title.localeCompare(b.title));
+  const list = filtered().sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0) || (CAT[a.cls]?.o || 99) - (CAT[b.cls]?.o || 99) || a.brand.localeCompare(b.brand) || a.pw - b.pw || a.title.localeCompare(b.title));
   if (!list.length) {
     $('#list').innerHTML = `<div class="empty">${t('noResults')}<br><br><button class="btn pri" data-act="addItem">+ ${t('addThis')}</button></div>`;
     return;
   }
   let html = '', lastCat = '', lastBrand = '';
-  const showCat = S.f.cat === 'ALL' && !S.f.q;
+  const showCat = MODE !== 'mibet' && S.f.cat === 'ALL' && !S.f.q;
   for (const it of list) {
     if (showCat && it.cls !== lastCat) { html += `<div class="ghead cat"><span>${esc(catLabel(it.cls))}</span></div>`; lastCat = it.cls; lastBrand = ''; }
     if (it.brand !== lastBrand) { html += `<div class="ghead"><span>${esc(it.brand)}</span></div>`; lastBrand = it.brand; }
@@ -516,7 +543,7 @@ function itemHTML(it) {
   let qty = `<b class="none">${t('none')}</b>`;
   if (done) qty = `<b>${fmt(tot)}</b>`;
   let sys = '';
-  if (S.opt.sys && it.src === 'list') sys = `<small>${t('ofSystem')}: ${fmt(it.ns ?? 0)}</small>`;
+  if (S.opt.sys && it.src === 'list') sys = `<small>${it.side ? t('lastCount') : t('ofSystem')}: ${fmt(it.ns ?? 0)}</small>`;
   let dh = '';
   if (done && S.opt.sys) dh = d === 'NL' ? `<span class="diff x">${t('notInList')}</span>` : `<span class="diff ${d === 0 ? 'z' : d > 0 ? 'p' : 'n'}">${d > 0 ? '+' : ''}${fmt(d)}</span>`;
   const tags = [
@@ -524,10 +551,10 @@ function itemHTML(it) {
     it.model ? `<span class="tag">${esc(it.model)}</span>` : '',
     it.src === 'wh' ? `<span class="tag nl">${t('notInList')}</span>` : it.src === 'custom' ? `<span class="tag nl">${t('custom')}</span>` : ''
   ].join('');
-  const meta = [`ID ${esc(it.id)}`, it.code ? esc(it.code) : '', done && c.ts ? '✓ ' + stamp(c.ts) : ''].filter(Boolean).join(' · ');
+  const meta = [it.side ? '' : `ID ${esc(it.id)}`, it.code ? esc(it.code) : '', done && c.ts ? '✓ ' + stamp(c.ts) : ''].filter(Boolean).join(' · ');
   return `<div class="item ${done ? 'done' : ''}" data-id="${esc(it.id)}">
     <button class="check" data-check="${esc(it.id)}" aria-label="check">${done ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>' : ''}</button>
-    <div class="body"><div class="title"><span class="br">${esc(it.brand)}</span> ${esc(it.title)}</div>
+    <div class="body"><div class="title">${it.side ? `<span class="side ${it.side}">${esc(it.title)}</span>${esc(t('sideStock'))}` : `<span class="br">${esc(it.brand)}</span> ${esc(it.title)}`}</div>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
       <div class="meta">${meta}</div></div>
     <div class="qty">${qty}${sys}${dh ? `<div>${dh}</div>` : ''}</div>
@@ -540,8 +567,8 @@ function openCount(id) {
   S.editing = id;
   const c = S.counts[id];
   S.draft = c && c.lines && c.lines.length ? c.lines.map(l => [...l]) : [['1', '']];
-  $('#cTitle').innerHTML = `<span style="color:var(--warn)">${esc(it.brand)}</span> ${esc(it.title)}`;
-  $('#cSub').textContent = [catLabel(it.cls), 'ID ' + it.id, it.code].filter(Boolean).join(' · ');
+  $('#cTitle').innerHTML = it.side ? `<span class="side ${it.side}">${esc(it.title)}</span> ${esc(it.product)}` : `<span style="color:var(--warn)">${esc(it.brand)}</span> ${esc(it.title)}`;
+  $('#cSub').textContent = (it.side ? [catLabel(it.cls), it.code] : [catLabel(it.cls), 'ID ' + it.id, it.code]).filter(Boolean).join(' · ');
   $('#cTags').innerHTML = [...it.specs.map(s => `<span class="tag spec">${esc(s)}</span>`), it.model ? `<span class="tag">${esc(it.model)}</span>` : '', it.nick && it.nick !== it.desc ? `<span class="tag code">${esc(it.nick)}</span>` : ''].join('');
   $('#cTags').title = it.desc;
   $('#cNote').value = (c && c.note) || '';
@@ -564,7 +591,7 @@ function updTotal() {
   document.querySelectorAll('#cLines .line').forEach((el, i) => { const [m, q] = S.draft[i]; el.querySelector('.st').textContent = fmt((num(m) ?? 0) * (num(q) ?? 0)); });
   if (S.opt.sys && it && it.src === 'list') {
     const d = tot - (it.ns ?? 0);
-    $('#cSys').innerHTML = `<div><span>${t('system')} (Netsuite)</span><b>${fmt(it.ns ?? 0)}</b></div><div><span>${t('diff')}</span><b style="color:${d === 0 ? 'var(--ok)' : 'var(--bad)'}">${d > 0 ? '+' : ''}${fmt(d)}</b></div>`;
+    $('#cSys').innerHTML = `<div><span>${it.side ? t('lastCount') : t('system') + ' (Netsuite)'}</span><b>${fmt(it.ns ?? 0)}</b></div><div><span>${t('diff')}</span><b style="color:${d === 0 ? 'var(--ok)' : 'var(--bad)'}">${d > 0 ? '+' : ''}${fmt(d)}</b></div>`;
     $('#cDiff').textContent = '';
   } else { $('#cSys').innerHTML = ''; $('#cDiff').textContent = it && it.src !== 'list' ? t('notInList') : ''; }
 }
@@ -585,7 +612,26 @@ function download(name, text, type) {
 }
 const fileStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
 /* Two rows per item, same layout as "Stock Count - Warehouse" (A..U) */
+/* Mibet: same layout as "Mibet end monthly inventory" (B..S): row 1 per pack, row 2 packs */
+function mibetRows() {
+  const head = ['Item', 'Product', 'Location', 'MIBET', '', '', '', '', '', 'MIBET total', '', 'Go Solar', '', '', '', '', '', 'Go Solar total'];
+  const rows = [head]; const prods = [...new Set(visibleItems().slice().sort((a, b) => a.ord - b.ord).map(i => i.product))];
+  const W = 6;
+  prods.forEach((p, n) => {
+    const r1 = ['', p, (S.byId['mibet:' + p] || {}).code || ''], r2 = [n + 1, '', ''];
+    ['mibet', 'gosolar'].forEach((side, k) => {
+      const c = S.counts[side + ':' + p]; const L = c && c.done ? c.lines.map(([m, q]) => [num(m) ?? 1, num(q) ?? 0]) : [];
+      if (L.length > W) { const extra = lineTotal(L.slice(W - 1)); L.length = W - 1; L.push([extra, 1]); }
+      for (let i = 0; i < W; i++) { r1.push(L[i] ? L[i][1] : ''); r2.push(L[i] ? L[i][0] : ''); }
+      r1.push(c && c.done ? lineTotal(c.lines) : ''); r2.push('');
+      if (!k) { r1.push(''); r2.push(''); }
+    });
+    rows.push(r1, r2);
+  });
+  return rows;
+}
 function sheetRows() {
+  if (MODE === 'mibet') return mibetRows();
   const order = it => it.wh ? it.wh.order : 1e6 + (CAT[it.cls]?.o || 99) * 1000;
   const items = visibleItems().slice().sort((a, b) => order(a) - order(b) || a.brand.localeCompare(b.brand) || a.pw - b.pw);
   const head = ['Internal ID', 'GROUP', 'ITEM', 'MODEL', 'COUNTED']; for (let i = 0; i < SLOTS; i++) head.push(''); head.push('', 'Total', 'Difference', 'Counted at', 'Note');
@@ -606,7 +652,7 @@ function sheetRows() {
   }
   return rows;
 }
-function exportSheet() { download(`stock-count${MODE === 'eoy' ? '-eoy' : ''}-sheet_${fileStamp()}.csv`, sheetRows().map(r => r.map(csvCell).join(',')).join('\r\n')); }
+function exportSheet() { download(`stock-count${MODE === 'weekly' ? '' : '-' + MODE}-sheet_${fileStamp()}.csv`, sheetRows().map(r => r.map(csvCell).join(',')).join('\r\n')); }
 async function copySheet() {
   const txt = sheetRows().slice(1).map(r => r.map(v => String(v ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
   try { await navigator.clipboard.writeText(txt); toast(t('copied')); }
@@ -619,9 +665,9 @@ function exportSummary() {
     const c = S.counts[it.id]; const done = !!(c && c.done); const d = diffOf(it);
     rows.push([it.id, it.code, it.brand, CAT[it.cls] ? CAT[it.cls].en : it.cls, it.title, it.desc, done ? 'YES' : 'NO', done ? lineTotal(c.lines) : '', it.src === 'list' ? (it.ns ?? 0) : '', done ? (d === 'NL' ? 'Not at List' : d) : '', done ? stamp(c.ts, true) : '', done ? c.lines.map(([m, q]) => `${m}x${q}`).join(' + ') : '', (c && c.note) || '', it.src]);
   });
-  download(`stock-count${MODE === 'eoy' ? '-eoy' : ''}-summary_${fileStamp()}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\r\n'));
+  download(`stock-count${MODE === 'weekly' ? '' : '-' + MODE}-summary_${fileStamp()}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\r\n'));
 }
-function backup() { download(`stock-count${MODE === 'eoy' ? '-eoy' : ''}-backup_${fileStamp()}.json`, JSON.stringify({ app: 'wa-stock-count', v: APP_VERSION, mode: MODE, at: Date.now(), counts: S.counts, custom: S.custom }, null, 1), 'application/json'); }
+function backup() { download(`stock-count${MODE === 'weekly' ? '' : '-' + MODE}-backup_${fileStamp()}.json`, JSON.stringify({ app: 'wa-stock-count', v: APP_VERSION, mode: MODE, at: Date.now(), counts: S.counts, custom: S.custom }, null, 1), 'application/json'); }
 function importBackup(file) {
   const fr = new FileReader();
   fr.onload = () => {
@@ -710,6 +756,12 @@ $('#optLang').onchange = e => { lang = e.target.value; localStorage.setItem('sc.
 $('#aCancel').onclick = closeSheets;
 $('#aSave').onclick = () => {
   const name = $('#aName').value.trim(); if (!name) return toast(t('needName'));
+  if (MODE === 'mibet') {
+    if (!S.custom.some(c => norm(c.desc) === norm(name)) && !S.items.some(i => norm(i.product) === norm(name))) { S.custom.push({ id: 'NEW-' + Date.now().toString(36).toUpperCase(), desc: name }); saveCustom(); }
+    buildItems(localStorage.getItem(LK('sc.csv')) || '{}'); closeSheets(); render();
+    const it = S.items.find(i => i.side === 'mibet' && norm(i.product) === norm(name)); if (it) setTimeout(() => openCount(it.id), 260);
+    return;
+  }
   const c = { id: ($('#aCode').value.trim() || 'NEW-' + Date.now().toString(36)).toUpperCase(), code: $('#aCode').value.trim(), brand: $('#aBrand').value.trim() || BRANDS.MISC, cls: $('#aCat').value, desc: name, ns: null };
   S.custom.push(c); saveCustom(); const it = mkItem(Object.assign({}, c, { src: 'custom' })); S.items.push(it); S.byId[it.id] = it;
   closeSheets(); render(); setTimeout(() => openCount(it.id), 260);
@@ -741,6 +793,7 @@ async function postJSON(url, body) {
 function payloadCounts() {
   return Object.entries(S.counts).filter(([, c]) => c.done).map(([id, c]) => {
     const it = S.byId[id];
+    if (MODE === 'mibet') return { id, product: it ? it.product : id.replace(/^\w+:/, ''), side: it ? it.side : id.split(':')[0], lines: c.lines.map(([m, q]) => [num(m) ?? 1, num(q) ?? 0]), note: c.note || '', done: true };
     return { id, model: it ? (it.wh ? it.wh.model : `${it.brand} ${it.title}`) : id, lines: c.lines.map(([m, q]) => [num(m) ?? 1, num(q) ?? 0]), time: stamp(c.ts), note: c.note || '', done: true };
   });
 }
@@ -787,7 +840,7 @@ $('#btnMenu').addEventListener('click', sendInfo); $('#fabExport').addEventListe
 
 /* weekly / end of year switch */
 function applyMode() {
-  document.body.classList.toggle('eoy', MODE === 'eoy');
+  Object.keys(MODES).forEach(m => document.body.classList.toggle(m, m !== 'weekly' && MODE === m));
   document.querySelectorAll('#modeSw button').forEach(b => { b.classList.toggle('on', b.dataset.m === MODE); b.setAttribute('aria-selected', b.dataset.m === MODE); });
 }
 function setMode(m) {
