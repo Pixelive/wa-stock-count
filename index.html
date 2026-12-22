@@ -91,6 +91,7 @@ main{padding:6px 12px 120px}
 .qty{flex:none;text-align:right;min-width:62px;display:flex;flex-direction:column;justify-content:center}
 .qty b{font-size:20px;line-height:1.1}
 .qty b.none{color:var(--muted);font-weight:500}
+.qty b.prev{color:var(--muted);font-weight:500;opacity:.75}
 .qty small{font-size:11px;color:var(--muted)}
 .diff{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;margin-top:3px}
 .diff.z{background:var(--ok-bg);color:var(--ok)}
@@ -241,6 +242,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   <div class="tog"><div><span data-t="optWh">Incluir itens só da planilha Warehouse</span><small data-t="optWhD">Itens antigos que não estão na lista semanal</small></div><label class="switch"><input type="checkbox" id="optWh"><span></span></label></div>
   <div class="tog"><div><span>Idioma / Language</span></div><select id="optLang" class="inp" style="width:auto;height:38px"><option value="en">English</option><option value="pt">Português</option></select></div>
   <div class="sec" data-t="secDanger">Nova contagem</div>
+  <button class="mi" data-act="newCount" style="border:1px solid var(--line);border-radius:14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><div><b id="newCountBtn">Start a new count</b><small data-t="newCountD"></small></div></button>
   <button class="btn danger block" data-act="reset" style="margin-top:8px" id="resetBtn">Clear this count</button>
   <small id="resetInfo" style="display:block;color:var(--muted);font-size:12px;margin-top:6px;text-align:center"></small>
   <div style="text-align:center;color:var(--muted);font-size:12px;margin-top:14px" id="verInfo"></div>
@@ -263,7 +265,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 <script src="data/warehouse.js"></script>
 <script>
 /* ======================= CONFIG ======================= */
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.4.0';
 /* two counts in the same sheet: weekly and end of year (each pair = list tab + count tab) */
 const MODES = { weekly: { tab: 'Stock Count - Warehouse' }, eoy: { tab: 'EOY Stock Count - Warehouse 2026' }, mibet: { tab: 'Mibet end monthly inventory' } };
 let MODE = MODES[localStorage.getItem('sc.mode')] ? localStorage.getItem('sc.mode') : 'weekly';
@@ -278,7 +280,7 @@ const T = {
     lPacks:'Qtd (caixa/pallet)',lPer:'Itens por pack',addLine:'Adicionar linha',totalUnits:'Total contado',note:'Observação',zero:'Não tem (0)',unmark:'Desmarcar',cancel:'Cancelar',save:'Salvar ✓ contado',
     menu:'Menu',secExport:'Exportar',expSheet:'Planilha (formato 2 linhas)',expSheetD:'CSV igual à aba “Stock Count - Warehouse”: linha 1 multiplicador, linha 2 itens por pack',copySheet:'Copiar para colar na planilha',copySheetD:'Mesmo formato 2 linhas, pronto para Ctrl+V no Google Sheets',expSummary:'Resumo (1 linha por item)',expSummaryD:'Total contado, sistema, diferença, hora e detalhamento',
     secTeam:'Equipe / backup',backup:'Salvar backup da contagem',backupD:'Arquivo .json para juntar contagens de vários celulares',import:'Juntar contagem de outro celular',importD:'Importa um backup .json (mantém o mais recente de cada item)',addItem:'Adicionar item fora da lista',addItemD:'Para algo encontrado no galpão que não está cadastrado',
-    secSettings:'Ajustes',optSys:'Mostrar quantidade do sistema',optSysD:'Desligue para contagem “às cegas”',optWh:'Incluir itens só da planilha Warehouse',optWhD:'Itens antigos que não estão na lista semanal',secDanger:'Nova contagem',reset:'Zerar a contagem {mode} e começar de novo',resetKeep:'As outras contagens ficam guardadas: {others}',nCounted:'{n} contados',
+    secSettings:'Ajustes',optSys:'Mostrar quantidade do sistema',optSysD:'Desligue para contagem “às cegas”',optWh:'Incluir itens só da planilha Warehouse',optWhD:'Itens antigos que não estão na lista semanal',secDanger:'Nova contagem',newCount:'Nova contagem {mode} (manter os últimos valores)',newCountD:'Desmarca tudo, mas as caixas/pallets que você digitou continuam preenchidos. É só conferir e confirmar.',newCountQ:'Começar uma nova contagem {mode}?\n\nOs {n} itens contados voltam para pendente, mas os últimos valores ficam guardados: toque no ✓ do item para confirmar os mesmos números, ou abra o item para mudar.\nAs outras contagens não são mexidas.',newCountDone:'Nova contagem {mode} iniciada; últimos valores mantidos',prevVal:'Anterior',sameAsLast:'Confirmado igual ao anterior:',reset:'Zerar a contagem {mode} e começar de novo',resetKeep:'As outras contagens ficam guardadas: {others}',nCounted:'{n} contados',
     fName:'Nome / descrição',fBrand:'Marca',fCat:'Categoria',fCode:'Código / ID (opcional)',addAndCount:'Adicionar e contar',
     search:'Buscar: marca, modelo, 5kw, ID, código…',all:'Todas',allBrands:'Todas as marcas',system:'Sistema',counted:'Contado',diff:'Diferença',notInList:'Fora da lista',custom:'Novo',
     updated:'Lista atualizada',offline:'Sem internet — usando lista salva de',snapshot:'Usando lista embutida (offline)',offlineNoData:'Sem internet e nenhuma lista salva ainda. Conecte-se uma vez para baixar a lista.',loading:'Carregando lista…',items:'itens',noResults:'Nada encontrado.',addThis:'Adicionar como item fora da lista',
@@ -288,7 +290,7 @@ const T = {
     lPacks:'Qty (box/pallet)',lPer:'Items per pack',addLine:'Add line',totalUnits:'Total counted',note:'Note',zero:'None here (0)',unmark:'Unmark',cancel:'Cancel',save:'Save ✓ counted',
     menu:'Menu',secExport:'Export',expSheet:'Spreadsheet (2-row format)',expSheetD:'CSV like the “Stock Count - Warehouse” tab: row 1 multiplier, row 2 items per pack',copySheet:'Copy to paste into the sheet',copySheetD:'Same 2-row format, ready for Ctrl+V in Google Sheets',expSummary:'Summary (1 row per item)',expSummaryD:'Counted total, system, difference, time and breakdown',
     secTeam:'Team / backup',backup:'Save count backup',backupD:'.json file to merge counts from several phones',import:'Merge count from another phone',importD:'Imports a .json backup (keeps the newest per item)',addItem:'Add item not on the list',addItemD:'For something found in the warehouse that is not registered',
-    secSettings:'Settings',optSys:'Show system quantity',optSysD:'Turn off for a blind count',optWh:'Include Warehouse-sheet-only items',optWhD:'Old items that are not on the weekly list',secDanger:'New count',reset:'Clear the {mode} count and start again',resetKeep:'The other counts are kept: {others}',nCounted:'{n} counted',
+    secSettings:'Settings',optSys:'Show system quantity',optSysD:'Turn off for a blind count',optWh:'Include Warehouse-sheet-only items',optWhD:'Old items that are not on the weekly list',secDanger:'New count',newCount:'Start a new {mode} count (keep last values)',newCountD:'Unmarks everything, but the boxes/pallets you entered stay filled in, ready to check and confirm.',newCountQ:'Start a new {mode} count?\n\nThe {n} counted items go back to pending, but their last values stay saved: tap ✓ on an item to confirm the same numbers, or open it to change them.\nThe other counts are not touched.',newCountDone:'New {mode} count started, last values kept',prevVal:'Previous',sameAsLast:'Confirmed same as previous:',reset:'Clear the {mode} count and start again',resetKeep:'The other counts are kept: {others}',nCounted:'{n} counted',
     fName:'Name / description',fBrand:'Brand',fCat:'Category',fCode:'Code / ID (optional)',addAndCount:'Add and count',
     search:'Search: brand, model, 5kw, ID, code…',all:'All',allBrands:'All brands',system:'System',counted:'Counted',diff:'Difference',notInList:'Not on list',custom:'New',
     updated:'List updated',offline:'Offline — using list saved on',snapshot:'Using built-in list (offline)',offlineNoData:'Offline and no saved list yet. Connect once to download the list.',loading:'Loading list…',items:'items',noResults:'Nothing found.',addThis:'Add as item not on the list',
@@ -549,6 +551,7 @@ function itemHTML(it) {
   const d = diffOf(it);
   let qty = `<b class="none">${t('none')}</b>`;
   if (done) qty = `<b>${fmt(tot)}</b>`;
+  else if (c && c.lines && c.lines.length) qty = `<b class="prev">${fmt(tot)}</b><small>${t('prevVal')}</small>`;
   let sys = '';
   if (S.opt.sys && it.src === 'list') sys = `<small>${it.side ? t('lastCount') : t('ofSystem')}: ${fmt(it.ns ?? 0)}</small>`;
   let dh = '';
@@ -715,6 +718,16 @@ function doAction(act) {
   else if (act === 'send') sendToSheet();
   else if (act === 'testConn') testConn();
   else if (act === 'shareConn') shareConn();
+  else if (act === 'newCount') {
+    const n = Object.values(S.counts).filter(c => c.done).length;
+    const o = { mode: modeName(MODE), n };
+    if (!n) return toast(t('nothingToSend'));
+    if (confirm(tf('newCountQ', o))) {   // keeps lines/notes, only unmarks; other modes untouched
+      Object.values(S.counts).forEach(c => { c.done = false; });
+      saveCounts(); delete S.sync[LK('lastAt')]; saveSync();
+      closeSheets(); render(); resetLabel(); toast(tf('newCountDone', o));
+    }
+  }
   else if (act === 'reset') {
     const o = { mode: modeName(MODE), others: otherCounts() };
     if (confirm(tf('resetQ', o))) {   // only this mode's storage: the other counts stay
@@ -741,7 +754,9 @@ $('#list').onclick = e => {
   const act = e.target.closest('[data-act]'); if (act) return doAction(act.dataset.act);
   const ck = e.target.closest('[data-check]');
   if (ck) { const id = ck.dataset.check; const c = S.counts[id];
-    if (c && c.done) { c.done = false; saveCounts(); render(); } else openCount(id); return; }
+    if (c && c.done) { c.done = false; saveCounts(); render(); }
+    else if (c && c.lines && c.lines.length) { c.done = true; c.ts = Date.now(); saveCounts(); render(); toast(t('sameAsLast') + ' ' + fmt(lineTotal(c.lines))); }
+    else openCount(id); return; }
   const it = e.target.closest('.item'); if (it) openCount(it.dataset.id);
 };
 $('#cLines').addEventListener('input', e => { const inp = e.target; const i = +inp.closest('.line').dataset.i; S.draft[i][+inp.dataset.k] = inp.value; updTotal(); });
@@ -856,7 +871,7 @@ const MODE_KEY = { weekly: 'modeWeekly', eoy: 'modeEoy', mibet: 'modeMibet' };
 const modeName = m => t(MODE_KEY[m]);
 const countedIn = m => { try { return Object.values(JSON.parse(localStorage.getItem(m === 'weekly' ? 'sc.counts' : 'sc.counts.' + m) || '{}')).filter(c => c.done).length; } catch (_) { return 0; } };
 const otherCounts = () => Object.keys(MODES).filter(m => m !== MODE).map(m => modeName(m) + ' · ' + tf('nCounted', { n: countedIn(m) })).join(', ');
-function resetLabel() { $('#resetBtn').textContent = tf('reset', { mode: modeName(MODE) }); $('#resetInfo').textContent = tf('resetKeep', { others: otherCounts() }); }
+function resetLabel() { $('#newCountBtn').textContent = tf('newCount', { mode: modeName(MODE) }); $('#resetBtn').textContent = tf('reset', { mode: modeName(MODE) }); $('#resetInfo').textContent = tf('resetKeep', { others: otherCounts() }); }
 $('#btnMenu').addEventListener('click', resetLabel);
 
 /* weekly / end of year switch */
