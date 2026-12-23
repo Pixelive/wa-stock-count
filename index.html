@@ -87,6 +87,10 @@ main{padding:6px 12px 120px}
 .tag.code{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted)}
 .tag.spec{background:var(--warn-bg);color:var(--warn);font-weight:600}
 .tag.nl{background:var(--bad-bg);color:var(--bad)}
+.tag.live{background:rgba(56,189,248,.15);color:#38bdf8;font-weight:600}
+.livedot{border:0;background:rgba(52,211,153,.15);color:#34d399;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.livedot.off{background:var(--chip);color:var(--muted)}
+.clive{background:rgba(56,189,248,.15);color:#38bdf8;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;margin:6px 0}
 .meta{font-size:11.5px;color:var(--muted);margin-top:5px}
 .qty{flex:none;text-align:right;min-width:62px;display:flex;flex-direction:column;justify-content:center}
 .qty b{font-size:20px;line-height:1.1}
@@ -160,6 +164,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   <div class="hrow">
     <div class="logo">WA</div>
     <div class="htitle"><b data-t="appTitle">Contagem de Estoque</b><small id="syncInfo">…</small></div>
+    <button class="livedot hidden" id="liveDot"></button>
     <button class="iconbtn" id="btnRefresh" aria-label="Atualizar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
     <button class="iconbtn" id="btnMenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   </div>
@@ -202,6 +207,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   <h2 id="cTitle"></h2>
   <div class="sub" id="cSub"></div>
   <div class="tags" id="cTags"></div>
+  <div class="clive hidden" id="cLive"></div>
   <div class="sys" id="cSys"></div>
   <div class="lhead"><span data-t="lPacks">Qtd (caixa/pallet)</span><span></span><span data-t="lPer">Itens por pack</span><span style="text-align:right">=</span><span></span></div>
   <div id="cLines"></div>
@@ -236,6 +242,8 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   <div class="conn" id="connBox"><div><span data-t="conn">Conexão com a planilha Google</span><small style="display:block;color:var(--muted);font-size:12px" data-t="connD">URL e chave do Apps Script</small></div>
     <label class="f" data-t="connUrl">URL do Apps Script</label><input class="inp" id="optUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
     <label class="f" data-t="connKey">Chave</label><input class="inp" id="optKey" autocomplete="off">
+    <div class="tog" style="padding:10px 0 4px"><div><span data-t="liveTitle">Live team sync</span><small data-t="liveD"></small></div><label class="switch"><input type="checkbox" id="optLive"><span></span></label></div>
+    <label class="f" data-t="yourName">Your name</label><input class="inp" id="optName" autocomplete="off" maxlength="24">
     <div class="row"><button class="btn" data-act="testConn" data-t="testConn">Testar conexão</button><button class="btn" data-act="shareConn" data-t="shareConn">Copiar link p/ equipe</button></div>
   </div>
   <div class="tog"><div><span data-t="optSys">Mostrar quantidade do sistema</span><small data-t="optSysD">Desligue para contagem “às cegas”</small></div><label class="switch"><input type="checkbox" id="optSys"><span></span></label></div>
@@ -265,7 +273,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 <script src="data/warehouse.js"></script>
 <script>
 /* ======================= CONFIG ======================= */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 /* two counts in the same sheet: weekly and end of year (each pair = list tab + count tab) */
 const MODES = { weekly: { tab: 'Stock Count - Warehouse' }, eoy: { tab: 'EOY Stock Count - Warehouse 2026' }, mibet: { tab: 'Mibet end monthly inventory' } };
 let MODE = MODES[localStorage.getItem('sc.mode')] ? localStorage.getItem('sc.mode') : 'weekly';
@@ -280,7 +288,7 @@ const T = {
     lPacks:'Qtd (caixa/pallet)',lPer:'Itens por pack',addLine:'Adicionar linha',totalUnits:'Total contado',note:'Observação',zero:'Não tem (0)',unmark:'Desmarcar',cancel:'Cancelar',save:'Salvar ✓ contado',
     menu:'Menu',secExport:'Exportar',expSheet:'Planilha (formato 2 linhas)',expSheetD:'CSV igual à aba “Stock Count - Warehouse”: linha 1 multiplicador, linha 2 itens por pack',copySheet:'Copiar para colar na planilha',copySheetD:'Mesmo formato 2 linhas, pronto para Ctrl+V no Google Sheets',expSummary:'Resumo (1 linha por item)',expSummaryD:'Total contado, sistema, diferença, hora e detalhamento',
     secTeam:'Equipe / backup',backup:'Salvar backup da contagem',backupD:'Arquivo .json para juntar contagens de vários celulares',import:'Juntar contagem de outro celular',importD:'Importa um backup .json (mantém o mais recente de cada item)',addItem:'Adicionar item fora da lista',addItemD:'Para algo encontrado no galpão que não está cadastrado',
-    secSettings:'Ajustes',optSys:'Mostrar quantidade do sistema',optSysD:'Desligue para contagem “às cegas”',optWh:'Incluir itens só da planilha Warehouse',optWhD:'Itens antigos que não estão na lista semanal',secDanger:'Nova contagem',newCount:'Nova contagem {mode} (manter os últimos valores)',newCountD:'Desmarca tudo, mas as caixas/pallets que você digitou continuam preenchidos. É só conferir e confirmar.',newCountQ:'Começar uma nova contagem {mode}?\n\nOs {n} itens contados voltam para pendente, mas os últimos valores ficam guardados: toque no ✓ do item para confirmar os mesmos números, ou abra o item para mudar.\nAs outras contagens não são mexidas.',newCountDone:'Nova contagem {mode} iniciada; últimos valores mantidos',prevVal:'Anterior',sameAsLast:'Confirmado igual ao anterior:',reset:'Zerar a contagem {mode} e começar de novo',resetKeep:'As outras contagens ficam guardadas: {others}',nCounted:'{n} contados',
+    secSettings:'Ajustes',optSys:'Mostrar quantidade do sistema',optSysD:'Desligue para contagem “às cegas”',optWh:'Incluir itens só da planilha Warehouse',optWhD:'Itens antigos que não estão na lista semanal',secDanger:'Nova contagem',liveTitle:'Sincronizar ao vivo com a equipe',liveD:'Veja em tempo real o que os outros estão contando e marcando',yourName:'Seu nome (aparece para a equipe)',askName:'Seu nome, para a equipe ver quem contou o quê:',liveOnline:'Online agora:',liveAlone:'Só você está online agora',liveOffline:'Sem conexão: as mudanças vão sincronizar quando voltar',countingNow:'contando agora',othersCounting:'{name} está contando este item agora',liveAll:'\n\nA sincronização ao vivo está ligada: isso também muda nos celulares da equipe.',newCount:'Nova contagem {mode} (manter os últimos valores)',newCountD:'Desmarca tudo, mas as caixas/pallets que você digitou continuam preenchidos. É só conferir e confirmar.',newCountQ:'Começar uma nova contagem {mode}?\n\nOs {n} itens contados voltam para pendente, mas os últimos valores ficam guardados: toque no ✓ do item para confirmar os mesmos números, ou abra o item para mudar.\nAs outras contagens não são mexidas.',newCountDone:'Nova contagem {mode} iniciada; últimos valores mantidos',prevVal:'Anterior',sameAsLast:'Confirmado igual ao anterior:',reset:'Zerar a contagem {mode} e começar de novo',resetKeep:'As outras contagens ficam guardadas: {others}',nCounted:'{n} contados',
     fName:'Nome / descrição',fBrand:'Marca',fCat:'Categoria',fCode:'Código / ID (opcional)',addAndCount:'Adicionar e contar',
     search:'Buscar: marca, modelo, 5kw, ID, código…',all:'Todas',allBrands:'Todas as marcas',system:'Sistema',counted:'Contado',diff:'Diferença',notInList:'Fora da lista',custom:'Novo',
     updated:'Lista atualizada',offline:'Sem internet — usando lista salva de',snapshot:'Usando lista embutida (offline)',offlineNoData:'Sem internet e nenhuma lista salva ainda. Conecte-se uma vez para baixar a lista.',loading:'Carregando lista…',items:'itens',noResults:'Nada encontrado.',addThis:'Adicionar como item fora da lista',
@@ -290,7 +298,7 @@ const T = {
     lPacks:'Qty (box/pallet)',lPer:'Items per pack',addLine:'Add line',totalUnits:'Total counted',note:'Note',zero:'None here (0)',unmark:'Unmark',cancel:'Cancel',save:'Save ✓ counted',
     menu:'Menu',secExport:'Export',expSheet:'Spreadsheet (2-row format)',expSheetD:'CSV like the “Stock Count - Warehouse” tab: row 1 multiplier, row 2 items per pack',copySheet:'Copy to paste into the sheet',copySheetD:'Same 2-row format, ready for Ctrl+V in Google Sheets',expSummary:'Summary (1 row per item)',expSummaryD:'Counted total, system, difference, time and breakdown',
     secTeam:'Team / backup',backup:'Save count backup',backupD:'.json file to merge counts from several phones',import:'Merge count from another phone',importD:'Imports a .json backup (keeps the newest per item)',addItem:'Add item not on the list',addItemD:'For something found in the warehouse that is not registered',
-    secSettings:'Settings',optSys:'Show system quantity',optSysD:'Turn off for a blind count',optWh:'Include Warehouse-sheet-only items',optWhD:'Old items that are not on the weekly list',secDanger:'New count',newCount:'Start a new {mode} count (keep last values)',newCountD:'Unmarks everything, but the boxes/pallets you entered stay filled in, ready to check and confirm.',newCountQ:'Start a new {mode} count?\n\nThe {n} counted items go back to pending, but their last values stay saved: tap ✓ on an item to confirm the same numbers, or open it to change them.\nThe other counts are not touched.',newCountDone:'New {mode} count started, last values kept',prevVal:'Previous',sameAsLast:'Confirmed same as previous:',reset:'Clear the {mode} count and start again',resetKeep:'The other counts are kept: {others}',nCounted:'{n} counted',
+    secSettings:'Settings',optSys:'Show system quantity',optSysD:'Turn off for a blind count',optWh:'Include Warehouse-sheet-only items',optWhD:'Old items that are not on the weekly list',secDanger:'New count',liveTitle:'Live team sync',liveD:'See in real time what the others are counting and marking',yourName:'Your name (shown to the team)',askName:'Your name, so the team can see who counted what:',liveOnline:'Online now:',liveAlone:'Only you are online right now',liveOffline:'No connection: changes will sync when it is back',countingNow:'counting now',othersCounting:'{name} is counting this item now',liveAll:'\n\nLive sync is on: this also changes it on the team\'s phones.',newCount:'Start a new {mode} count (keep last values)',newCountD:'Unmarks everything, but the boxes/pallets you entered stay filled in, ready to check and confirm.',newCountQ:'Start a new {mode} count?\n\nThe {n} counted items go back to pending, but their last values stay saved: tap ✓ on an item to confirm the same numbers, or open it to change them.\nThe other counts are not touched.',newCountDone:'New {mode} count started, last values kept',prevVal:'Previous',sameAsLast:'Confirmed same as previous:',reset:'Clear the {mode} count and start again',resetKeep:'The other counts are kept: {others}',nCounted:'{n} counted',
     fName:'Name / description',fBrand:'Brand',fCat:'Category',fCode:'Code / ID (optional)',addAndCount:'Add and count',
     search:'Search: brand, model, 5kw, ID, code…',all:'All',allBrands:'All brands',system:'System',counted:'Counted',diff:'Difference',notInList:'Not on list',custom:'New',
     updated:'List updated',offline:'Offline — using list saved on',snapshot:'Using built-in list (offline)',offlineNoData:'Offline and no saved list yet. Connect once to download the list.',loading:'Loading list…',items:'items',noResults:'Nothing found.',addThis:'Add as item not on the list',
@@ -321,7 +329,7 @@ const S = {
   f: {q:'', cat:'ALL', brand:'ALL', status:'all'},
   editing: null, draft: null
 };
-const saveCounts = () => localStorage.setItem(LK('sc.counts'), JSON.stringify(S.counts));
+const saveCounts = () => { localStorage.setItem(LK('sc.counts'), JSON.stringify(S.counts)); if (typeof liveQueue === 'function') liveQueue(); };
 const saveCustom = () => localStorage.setItem(LK('sc.custom'), JSON.stringify(S.custom));
 const saveOpt = () => localStorage.setItem('sc.opt', JSON.stringify(S.opt));
 
@@ -375,7 +383,7 @@ function shorten(desc, brand) {
 
 /* ======================= DATA ======================= */
 function buildItems(src) {
-  let rows, layout = window.WAREHOUSE_LAYOUT || [];
+  let rows, layout = (() => { try { return JSON.parse(localStorage.getItem('sc.layout') || 'null'); } catch (_) { return null; } })() || window.WAREHOUSE_LAYOUT || [];
   if (/^\s*\{/.test(src || '')) { try { const o = JSON.parse(src); rows = o.list || []; layout = o.layout || []; } catch (_) { rows = []; } }
   else rows = parseCSV(src || '');
   if (MODE === 'mibet') return buildMibet(src);
@@ -429,6 +437,12 @@ function mkItem(o) {
   const sh = shorten(o.desc, o.brand);
   o.title = sh.title; o.model = sh.model; o.specs = sh.specs;
   o.nick = o.wh ? o.wh.model : '';
+  o.tech = o.title;
+  if (o.nick) {   // the name the team uses (count tab) instead of the technical one
+    const b = norm(o.brand).trim(); let n = o.nick.trim();
+    if (b && norm(n).startsWith(b + ' ')) n = n.slice(b.length).trim();
+    o.title = n.replace(/^[-–:·\s]+/, '') || o.nick;
+  }
   o.pw = (() => { const m = (o.specs[0] || '').match(/^([\d.]+)(kWh|kW|W)/); if (!m) return 1e9; return parseFloat(m[1]) * (m[2] === 'W' ? 0.001 : 1); })();
   const hay = norm([o.id, o.code, o.brand, o.desc, o.nick, o.model, catLabel(o.cls), CAT[o.cls] ? CAT[o.cls].en : '', o.specs.join(' ')].join(' '));
   o.hay = hay + ' ' + hay.replace(/[\s\-_/.,()]+/g, '');
@@ -454,6 +468,19 @@ async function fetchList() {
     return txt;
   } finally { clearTimeout(tm); }
 }
+/* weekly nicknames: read the count tab's current names (new items included) */
+async function refreshLayout(my) {
+  if (!S.sync.url || !S.sync.key) return;
+  try {
+    const res = await fetch(S.sync.url + (S.sync.url.includes('?') ? '&' : '?') + 'mode=weekly&action=layout&key=' + encodeURIComponent(S.sync.key), { redirect: 'follow' });
+    const r = JSON.parse(await res.text());
+    if (!r.ok || !r.layout || !r.layout.length) return;
+    const j = JSON.stringify(r.layout);
+    if (j === localStorage.getItem('sc.layout')) return;
+    localStorage.setItem('sc.layout', j);
+    if (my === loadSeq && MODE === 'weekly') { buildItems(localStorage.getItem('sc.csv') || ''); render(); }
+  } catch (_) {}
+}
 async function loadData(manual) {
   const info = $('#syncInfo'), my = ++loadSeq;
   info.textContent = manual ? t('refreshing') : t('loading');
@@ -461,7 +488,8 @@ async function loadData(manual) {
     const txt = await fetchList();
     if (my !== loadSeq) return;   // mode switched meanwhile
     localStorage.setItem(LK('sc.csv'), txt); localStorage.setItem(LK('sc.csvAt'), String(Date.now()));
-    buildItems(txt); info.textContent = `${t('updated')} ${stamp(Date.now(), true)} · ${MODE === 'mibet' ? new Set(S.items.filter(i => i.src === 'list').map(i => i.product)).size + ' ' + t('products') : S.items.filter(i => i.src === 'list').length + ' ' + t('items')}`;
+    buildItems(txt); if (MODE === 'weekly') refreshLayout(my);
+    info.textContent = `${t('updated')} ${stamp(Date.now(), true)} · ${MODE === 'mibet' ? new Set(S.items.filter(i => i.src === 'list').map(i => i.product)).size + ' ' + t('products') : S.items.filter(i => i.src === 'list').length + ' ' + t('items')}`;
   } catch (e) {
     if (my !== loadSeq) return;
     const cached = localStorage.getItem(LK('sc.csv'));
@@ -547,6 +575,7 @@ function render() {
   $('#list').innerHTML = html;
 }
 function itemHTML(it) {
+  const now = liveOn() ? countingNow(it.id) : [];
   const c = S.counts[it.id]; const done = !!(c && c.done); const tot = c ? lineTotal(c.lines) : null;
   const d = diffOf(it);
   let qty = `<b class="none">${t('none')}</b>`;
@@ -559,9 +588,10 @@ function itemHTML(it) {
   const tags = [
     ...it.specs.map(s => `<span class="tag spec">${esc(s)}</span>`),
     it.model ? `<span class="tag">${esc(it.model)}</span>` : '',
-    it.src === 'wh' ? `<span class="tag nl">${t('notInList')}</span>` : it.src === 'custom' ? `<span class="tag nl">${t('custom')}</span>` : ''
+    it.src === 'wh' ? `<span class="tag nl">${t('notInList')}</span>` : it.src === 'custom' ? `<span class="tag nl">${t('custom')}</span>` : '',
+    ...now.map(n => `<span class="tag live">● ${esc(n)} ${t('countingNow')}</span>`)
   ].join('');
-  const meta = [it.side ? '' : `ID ${esc(it.id)}`, it.code ? esc(it.code) : '', done && c.ts ? '✓ ' + stamp(c.ts) : ''].filter(Boolean).join(' · ');
+  const meta = [it.side ? '' : `ID ${esc(it.id)}`, it.code ? esc(it.code) : '', done && c.ts ? '✓ ' + stamp(c.ts) + (liveOn() && c.by ? ' · ' + esc(c.by) : '') : ''].filter(Boolean).join(' · ');
   return `<div class="item ${done ? 'done' : ''}" data-id="${esc(it.id)}">
     <button class="check" data-check="${esc(it.id)}" aria-label="check">${done ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>' : ''}</button>
     <div class="body"><div class="title">${it.side ? `<span class="side ${it.side}">${esc(it.title)}</span>${esc(t('sideStock'))}` : `<span class="br">${esc(it.brand)}</span> ${esc(it.title)}`}</div>
@@ -579,10 +609,14 @@ function openCount(id) {
   S.draft = c && c.lines && c.lines.length ? c.lines.map(l => [...l]) : [['1', '']];
   $('#cTitle').innerHTML = it.side ? `<span class="side ${it.side}">${esc(it.title)}</span> ${esc(it.product)}` : `<span style="color:var(--warn)">${esc(it.brand)}</span> ${esc(it.title)}`;
   $('#cSub').textContent = (it.side ? [catLabel(it.cls), it.code] : [catLabel(it.cls), 'ID ' + it.id, it.code]).filter(Boolean).join(' · ');
-  $('#cTags').innerHTML = [...it.specs.map(s => `<span class="tag spec">${esc(s)}</span>`), it.model ? `<span class="tag">${esc(it.model)}</span>` : '', it.nick && it.nick !== it.desc ? `<span class="tag code">${esc(it.nick)}</span>` : ''].join('');
+  $('#cTags').innerHTML = [...it.specs.map(s => `<span class="tag spec">${esc(s)}</span>`), it.model ? `<span class="tag">${esc(it.model)}</span>` : '', it.nick && it.tech ? `<span class="tag code">${esc(it.tech)}</span>` : ''].join('');
   $('#cTags').title = it.desc;
   $('#cNote').value = (c && c.note) || '';
   $('#cUndo').classList.toggle('hidden', !(c && c.done));
+  const others = liveOn() ? countingNow(id) : [];
+  $('#cLive').textContent = others.length ? '● ' + tf('othersCounting', { name: others.join(', ') }) : '';
+  $('#cLive').classList.toggle('hidden', !others.length);
+  livePoll(true);
   renderLines(); openSheet('#countSheet');
   setTimeout(() => { const ins = document.querySelectorAll('#cLines input'); const first = [...ins].find(i => !i.value) || ins[0]; first && first.focus(); }, 280);
 }
@@ -722,7 +756,7 @@ function doAction(act) {
     const n = Object.values(S.counts).filter(c => c.done).length;
     const o = { mode: modeName(MODE), n };
     if (!n) return toast(t('nothingToSend'));
-    if (confirm(tf('newCountQ', o))) {   // keeps lines/notes, only unmarks; other modes untouched
+    if (confirm(tf('newCountQ', o) + (liveOn() ? t('liveAll') : ''))) {   // keeps lines/notes, only unmarks; other modes untouched
       Object.values(S.counts).forEach(c => { c.done = false; });
       saveCounts(); delete S.sync[LK('lastAt')]; saveSync();
       closeSheets(); render(); resetLabel(); toast(tf('newCountDone', o));
@@ -730,7 +764,7 @@ function doAction(act) {
   }
   else if (act === 'reset') {
     const o = { mode: modeName(MODE), others: otherCounts() };
-    if (confirm(tf('resetQ', o))) {   // only this mode's storage: the other counts stay
+    if (confirm(tf('resetQ', o) + (liveOn() ? t('liveAll') : ''))) {   // only this mode's storage: the other counts stay
       S.counts = {}; saveCounts(); S.custom = []; saveCustom(); delete S.sync[LK('lastAt')]; saveSync();
       buildItems(localStorage.getItem(LK('sc.csv')) || ''); closeSheets(); render(); resetLabel(); toast(tf('resetDone', o));
     }
@@ -887,9 +921,105 @@ function setMode(m) {
   S.items = []; S.byId = {}; S.f.q = ''; S.f.cat = 'ALL'; S.f.brand = 'ALL'; $('#q').value = ''; $('#qClear').classList.add('hidden');
   applyMode(); closeSheets(); resetLabel();
   const c = localStorage.getItem(LK('sc.csv')); if (c) buildItems(c);
-  render(); window.scrollTo({ top: 0 }); loadData(); stickyOffsets();
+  render(); window.scrollTo({ top: 0 }); loadData(); stickyOffsets(); S.liveOnline = {}; liveBadge(); livePoll(true);
 }
 $('#modeSw').onclick = e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); };
+
+/* ======================= LIVE TEAM SYNC =======================
+   Each change is pushed to the Apps Script ("App Live" hidden tab); every 8 s the app
+   asks for the others' changes. Newest change (u) wins. Works per mode. */
+S.live = Object.assign({ on: true, name: '' }, JSON.parse(localStorage.getItem('sc.live') || '{}'));
+S.liveOnline = {}; S.liveOk = true;
+const saveLive = () => localStorage.setItem('sc.live', JSON.stringify(S.live));
+const liveOn = () => !!(S.live.on && S.live.name && S.sync.url && S.sync.key);
+const liveSig = c => JSON.stringify([c.lines || [], !!c.done, c.note || '']);
+const liveSnap = () => { try { return JSON.parse(localStorage.getItem(LK('sc.liveSnap')) || '{}'); } catch (_) { return {}; } };
+const saveSnap = s => localStorage.setItem(LK('sc.liveSnap'), JSON.stringify(s));
+const liveUrl = q => S.sync.url + (S.sync.url.includes('?') ? '&' : '?') + q + '&key=' + encodeURIComponent(S.sync.key);
+function countingNow(id) {
+  return Object.entries(S.liveOnline || {}).filter(([n, p]) => n !== S.live.name && p.id === id).map(([n]) => n);
+}
+function liveBadge() {
+  const el = $('#liveDot'); if (!el) return;
+  if (!liveOn()) { el.classList.add('hidden'); return; }
+  const others = Object.keys(S.liveOnline || {}).filter(n => n !== S.live.name);
+  el.classList.remove('hidden'); el.classList.toggle('off', !S.liveOk);
+  el.textContent = S.liveOk ? '● ' + t('liveOnline').replace(/:$/, '') + ' ' + (others.length + 1) : '○ ' + t('liveOnline').replace(/:$/, '');
+}
+$('#liveDot').onclick = () => {
+  const others = Object.keys(S.liveOnline || {}).filter(n => n !== S.live.name);
+  toast(!S.liveOk ? t('liveOffline') : others.length ? t('liveOnline') + ' ' + [S.live.name, ...others].join(', ') : t('liveAlone'));
+};
+let liveTimer = 0, liveBusy = false, liveAgain = false;
+function liveQueue() { if (!liveOn()) return; clearTimeout(liveTimer); liveTimer = setTimeout(livePush, 700); }
+function liveApply(r, mode) {
+  if (!r || !r.ok || mode !== MODE) return;
+  const pk = o => JSON.stringify(Object.entries(o || {}).map(([n, p]) => n + '=' + p.id).sort());
+  const presChanged = pk(S.liveOnline) !== pk(r.online);
+  S.liveOnline = r.online || {};
+  const snap = liveSnap(); let changed = false;
+  (r.changes || []).forEach(ch => {
+    const loc = S.counts[ch.id], lu = loc ? (loc.u || loc.ts || 0) : 0;
+    if (ch.u < lu) return;                       // ours is newer: it will be pushed
+    if (!ch.c) { if (loc) { delete S.counts[ch.id]; changed = true; } delete snap[ch.id]; return; }
+    const nc = Object.assign({}, ch.c, { u: ch.u, by: ch.by });
+    if (!loc || liveSig(loc) !== liveSig(nc) || loc.u !== nc.u) { S.counts[ch.id] = nc; changed = true; }
+    snap[ch.id] = liveSig(nc);
+  });
+  saveSnap(snap);
+  if (r.sv) { S.live['since.' + mode] = r.sv; saveLive(); }
+  if (changed) localStorage.setItem(LK('sc.counts'), JSON.stringify(S.counts));
+  if (changed || presChanged) render();
+  liveBadge();
+}
+async function livePush() {
+  if (!liveOn()) return;
+  if (liveBusy) { liveAgain = true; return; }
+  const mode = MODE, snap = liveSnap(), now = Date.now(), changes = [];
+  Object.entries(S.counts).forEach(([id, c]) => {
+    const sg = liveSig(c);
+    if (snap[id] === sg) return;
+    c.u = now; c.by = S.live.name; snap[id] = sg;
+    changes.push({ id, u: now, c: { lines: c.lines, done: !!c.done, note: c.note || '', ts: c.ts || now } });
+  });
+  Object.keys(snap).forEach(id => { if (!S.counts[id]) { changes.push({ id, u: now, c: null }); delete snap[id]; } });
+  if (!changes.length) return;
+  localStorage.setItem(LK('sc.counts'), JSON.stringify(S.counts)); saveSnap(snap);
+  liveBusy = true;
+  try {
+    const r = await postJSON(S.sync.url, { key: S.sync.key, action: 'live', mode, name: S.live.name, editing: S.editing || '', since: S.live['since.' + mode] || 0, changes });
+    if (!r.ok) throw new Error(r.error);
+    S.liveOk = true; liveApply(r, mode);
+  } catch (_) {
+    S.liveOk = false; liveBadge();
+    if (mode === MODE) { const sn = liveSnap(); changes.forEach(ch => { delete sn[ch.id]; }); saveSnap(sn); }   // retry later
+  } finally { liveBusy = false; if (liveAgain) { liveAgain = false; liveQueue(); } }
+}
+let pollBusy = false;
+async function livePoll(now) {
+  if (!liveOn() || pollBusy || (document.hidden && !now)) return;
+  pollBusy = true; const mode = MODE, first = !S.live['since.' + mode];
+  try {
+    const res = await fetch(liveUrl('action=live&mode=' + mode + '&since=' + (S.live['since.' + mode] || 0) + '&name=' + encodeURIComponent(S.live.name) + '&editing=' + encodeURIComponent(S.editing || '')), { redirect: 'follow' });
+    const r = JSON.parse(await res.text());
+    if (!r.ok) throw new Error(r.error);
+    S.liveOk = true; liveApply(r, mode);
+    if (first || !S.liveOk) livePush();
+    else liveQueue();
+  } catch (_) { S.liveOk = false; liveBadge(); }
+  finally { pollBusy = false; }
+}
+setInterval(() => livePoll(false), 8000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) livePoll(true); });
+window.addEventListener('online', () => livePoll(true));
+$('#optLive').checked = !!S.live.on; $('#optName').value = S.live.name || '';
+$('#optLive').onchange = e => { S.live.on = e.target.checked; if (S.live.on && !S.live.name) askName(); saveLive(); liveBadge(); render(); livePoll(true); };
+$('#optName').onchange = e => { S.live.name = e.target.value.trim().slice(0, 24); saveLive(); liveBadge(); render(); livePoll(true); };
+function askName() {
+  const n = (prompt(t('askName'), S.live.name || '') || '').trim().slice(0, 24);
+  if (n) { S.live.name = n; saveLive(); $('#optName').value = n; liveBadge(); render(); livePoll(true); }
+}
+setTimeout(() => { if (S.live.on && !S.live.name && S.sync.url && S.sync.key) askName(); else { liveBadge(); livePoll(true); } }, 1500);
 
 /* boot */
 $('#verInfo').textContent = 'v' + APP_VERSION;

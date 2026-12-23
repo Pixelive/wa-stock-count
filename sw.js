@@ -1,5 +1,5 @@
 // Bump VERSION on every release so phones pick up the new app.
-const VERSION = 'v1.4.0';
+const VERSION = 'v1.5.0';
 const CACHE = 'wa-stock-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'data/warehouse.js'];
 
