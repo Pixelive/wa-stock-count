@@ -276,7 +276,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 <script src="data/warehouse.js"></script>
 <script>
 /* ======================= CONFIG ======================= */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 /* two counts in the same sheet: weekly and end of year (each pair = list tab + count tab) */
 const MODES = { weekly: { tab: 'Stock Count - Warehouse' }, eoy: { tab: 'EOY Stock Count - Warehouse 2026' }, mibet: { tab: 'Mibet end monthly inventory' } };
 let MODE = MODES[localStorage.getItem('sc.mode')] ? localStorage.getItem('sc.mode') : 'weekly';
@@ -1029,7 +1029,7 @@ function askName() {
 setTimeout(() => { if (S.live.on && !S.live.name && S.sync.url && S.sync.key) askName(); else { liveBadge(); livePoll(true); } }, 1500);
 
 /* ======================= SHEET VALUES + RENAME ======================= */
-const SEED_MODES = ['weekly', 'mibet'];
+const SEED_MODES = ['weekly', 'eoy', 'mibet'];
 async function loadSheetValues(ask) {
   if (!S.sync.url || !S.sync.key || !SEED_MODES.includes(MODE)) return;
   if (ask && !confirm(tf('loadSheetQ', { tab: MODES[MODE].tab }))) return;
