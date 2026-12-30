@@ -38,6 +38,7 @@ body.eoy .modesw button.on,body.eoy .logo{background:#38bdf8;color:#04202e}
 body.eoy .bar i{background:#38bdf8}
 body.mibet .modesw button.on,body.mibet .logo{background:#34d399;color:#03241a}
 body.mibet .bar i{background:#34d399}
+body.eoy .whtog{display:none}
 body.mibet #brandChips,body.mibet .nomb{display:none}
 .side{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}
 .side.mibet{background:#1e3a8a;color:#dbeafe}.side.gosolar{background:#065f46;color:#d1fae5}
@@ -249,7 +250,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
     <div class="row"><button class="btn" data-act="testConn" data-t="testConn">Testar conexão</button><button class="btn" data-act="shareConn" data-t="shareConn">Copiar link p/ equipe</button></div>
   </div>
   <div class="tog"><div><span data-t="optSys">Mostrar quantidade do sistema</span><small data-t="optSysD">Desligue para contagem “às cegas”</small></div><label class="switch"><input type="checkbox" id="optSys"><span></span></label></div>
-  <div class="tog"><div><span data-t="optWh">Incluir itens só da planilha Warehouse</span><small data-t="optWhD">Itens antigos que não estão na lista semanal</small></div><label class="switch"><input type="checkbox" id="optWh"><span></span></label></div>
+  <div class="tog whtog"><div><span data-t="optWh">Incluir itens só da planilha Warehouse</span><small data-t="optWhD">Itens antigos que não estão na lista semanal</small></div><label class="switch"><input type="checkbox" id="optWh"><span></span></label></div>
   <div class="tog"><div><span>Idioma / Language</span></div><select id="optLang" class="inp" style="width:auto;height:38px"><option value="en">English</option><option value="pt">Português</option></select></div>
   <div class="sec" data-t="secDanger">Nova contagem</div>
   <button class="mi" data-act="newCount" style="border:1px solid var(--line);border-radius:14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><div><b id="newCountBtn">Start a new count</b><small data-t="newCountD"></small></div></button>
@@ -276,7 +277,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 <script src="data/warehouse.js"></script>
 <script>
 /* ======================= CONFIG ======================= */
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.6.2';
 /* two counts in the same sheet: weekly and end of year (each pair = list tab + count tab) */
 const MODES = { weekly: { tab: 'Stock Count - Warehouse' }, eoy: { tab: 'EOY Stock Count - Warehouse 2026' }, mibet: { tab: 'Mibet end monthly inventory' } };
 let MODE = MODES[localStorage.getItem('sc.mode')] ? localStorage.getItem('sc.mode') : 'weekly';
@@ -295,7 +296,7 @@ const T = {
     fName:'Nome / descrição',fBrand:'Marca',fCat:'Categoria',fCode:'Código / ID (opcional)',addAndCount:'Adicionar e contar',
     search:'Buscar: marca, modelo, 5kw, ID, código…',all:'Todas',allBrands:'Todas as marcas',system:'Sistema',counted:'Contado',diff:'Diferença',notInList:'Fora da lista',custom:'Novo',
     updated:'Lista atualizada',offline:'Sem internet — usando lista salva de',snapshot:'Usando lista embutida (offline)',offlineNoData:'Sem internet e nenhuma lista salva ainda. Conecte-se uma vez para baixar a lista.',loading:'Carregando lista…',items:'itens',noResults:'Nada encontrado.',addThis:'Adicionar como item fora da lista',
-    copied:'Copiado! Cole na planilha com Ctrl+V',send:'Enviar para a planilha Google',conn:'Conexão com a planilha Google',connD:'URL e chave do Apps Script',connUrl:'URL do Apps Script',connKey:'Chave',testConn:'Testar conexão',shareConn:'Copiar link p/ equipe',needConn:'Configure a conexão com a planilha primeiro (Ajustes)',modeWeekly:'Semanal',modeEoy:'Final de ano',modeMibet:'Mibet',lastCount:'Última contagem',products:'produtos',sProducts:'Produtos',sideStock:'estoque',eoyNeedConn:'Esta lista vem pela conexão com a planilha. Abra o link da equipe ou configure no menu.',sendQ:'Enviar {n} itens contados para a aba “{tab}”? As linhas desses itens serão substituídas.',sending:'Enviando…',sentOk:'Planilha atualizada: {u} atualizados, {a} adicionados',sendFail:'Falha ao enviar:',connOk:'Conectado:',connLinkCopied:'Link copiado. Quem abrir esse link já fica conectado.',connSaved:'Conexão salva',nothingToSend:'Nenhum item contado ainda',lastSent:'Último envio',newSince:'novos/alterados desde então',notSent:'Grava na aba de contagem; as fórmulas da planilha atualizam sozinhas',saved:'Salvo',resetQ:'Apagar todas as contagens {mode} deste aparelho?\n\nAs outras contagens ({others}) NÃO serão apagadas.\nFaça um backup antes se precisar.',resetDone:'Contagem {mode} zerada',imported:'Contagens juntadas:',badFile:'Arquivo inválido',
+    copied:'Copiado! Cole na planilha com Ctrl+V',send:'Enviar para a planilha Google',conn:'Conexão com a planilha Google',connD:'URL e chave do Apps Script',connUrl:'URL do Apps Script',connKey:'Chave',testConn:'Testar conexão',shareConn:'Copiar link p/ equipe',needConn:'Configure a conexão com a planilha primeiro (Ajustes)',modeWeekly:'Semanal',modeEoy:'Final de ano',modeMibet:'Mibet',lastCount:'Última contagem',products:'produtos',sProducts:'Produtos',sideStock:'estoque',eoyNeedConn:'Esta lista vem pela conexão com a planilha. Abra o link da equipe ou configure no menu.',sendQ:'Enviar {n} itens contados para a aba “{tab}”? As linhas desses itens serão substituídas.',sending:'Enviando…',sentOk:'Planilha atualizada: {u} atualizados, {a} adicionados',offNotSent:'{n} fora da lista oficial, não enviados',sendFail:'Falha ao enviar:',connOk:'Conectado:',connLinkCopied:'Link copiado. Quem abrir esse link já fica conectado.',connSaved:'Conexão salva',nothingToSend:'Nenhum item contado ainda',lastSent:'Último envio',newSince:'novos/alterados desde então',notSent:'Grava na aba de contagem; as fórmulas da planilha atualizam sozinhas',saved:'Salvo',resetQ:'Apagar todas as contagens {mode} deste aparelho?\n\nAs outras contagens ({others}) NÃO serão apagadas.\nFaça um backup antes se precisar.',resetDone:'Contagem {mode} zerada',imported:'Contagens juntadas:',badFile:'Arquivo inválido',
     newVersion:'Nova versão disponível',update:'Atualizar',refreshing:'Atualizando lista…',countedAt:'Contado em',none:'—',ofSystem:'sistema',needName:'Digite um nome'},
   en:{appTitle:'Stock Count',sTotal:'Items',sDone:'Counted',sPend:'Pending',sDiff:'Difference',fAll:'All',fPending:'Pending',fDone:'Counted',fDiff:'With difference',export:'Export',
     lPacks:'Qty (box/pallet)',lPer:'Items per pack',addLine:'Add line',totalUnits:'Total counted',note:'Note',zero:'None here (0)',unmark:'Unmark',cancel:'Cancel',save:'Save ✓ counted',
@@ -305,7 +306,7 @@ const T = {
     fName:'Name / description',fBrand:'Brand',fCat:'Category',fCode:'Code / ID (optional)',addAndCount:'Add and count',
     search:'Search: brand, model, 5kw, ID, code…',all:'All',allBrands:'All brands',system:'System',counted:'Counted',diff:'Difference',notInList:'Not on list',custom:'New',
     updated:'List updated',offline:'Offline — using list saved on',snapshot:'Using built-in list (offline)',offlineNoData:'Offline and no saved list yet. Connect once to download the list.',loading:'Loading list…',items:'items',noResults:'Nothing found.',addThis:'Add as item not on the list',
-    copied:'Copied! Paste into the sheet with Ctrl+V',send:'Send to Google Sheet',conn:'Google Sheet connection',connD:'Apps Script URL and key',connUrl:'Apps Script URL',connKey:'Key',testConn:'Test connection',shareConn:'Copy team link',needConn:'Set up the Google Sheet connection first (Settings)',modeWeekly:'Weekly',modeEoy:'End of Year',modeMibet:'Mibet',lastCount:'Last count',products:'products',sProducts:'Products',sideStock:'stock',eoyNeedConn:'This list loads through the sheet connection. Open the team link or set it up in the menu.',sendQ:'Send {n} counted items to the “{tab}” tab? Those items\' rows will be overwritten.',sending:'Sending…',sentOk:'Sheet updated: {u} updated, {a} added',sendFail:'Send failed:',connOk:'Connected:',connLinkCopied:'Link copied. Anyone who opens it is connected.',connSaved:'Connection saved',nothingToSend:'Nothing counted yet',lastSent:'Last sent',newSince:'new/changed since',notSent:'Writes into the count tab; the sheet formulas update by themselves',saved:'Saved',resetQ:'Delete all {mode} counts on this device?\n\nThe other counts ({others}) will NOT be deleted.\nSave a backup first if needed.',resetDone:'{mode} count cleared',imported:'Counts merged:',badFile:'Invalid file',
+    copied:'Copied! Paste into the sheet with Ctrl+V',send:'Send to Google Sheet',conn:'Google Sheet connection',connD:'Apps Script URL and key',connUrl:'Apps Script URL',connKey:'Key',testConn:'Test connection',shareConn:'Copy team link',needConn:'Set up the Google Sheet connection first (Settings)',modeWeekly:'Weekly',modeEoy:'End of Year',modeMibet:'Mibet',lastCount:'Last count',products:'products',sProducts:'Products',sideStock:'stock',eoyNeedConn:'This list loads through the sheet connection. Open the team link or set it up in the menu.',sendQ:'Send {n} counted items to the “{tab}” tab? Those items\' rows will be overwritten.',sending:'Sending…',sentOk:'Sheet updated: {u} updated, {a} added',offNotSent:'{n} not on the official list, not sent',sendFail:'Send failed:',connOk:'Connected:',connLinkCopied:'Link copied. Anyone who opens it is connected.',connSaved:'Connection saved',nothingToSend:'Nothing counted yet',lastSent:'Last sent',newSince:'new/changed since',notSent:'Writes into the count tab; the sheet formulas update by themselves',saved:'Saved',resetQ:'Delete all {mode} counts on this device?\n\nThe other counts ({others}) will NOT be deleted.\nSave a backup first if needed.',resetDone:'{mode} count cleared',imported:'Counts merged:',badFile:'Invalid file',
     newVersion:'New version available',update:'Update',refreshing:'Refreshing list…',countedAt:'Counted at',none:'—',ofSystem:'system',needName:'Type a name'}
 };
 const CAT = {
@@ -409,8 +410,8 @@ function buildItems(src) {
     if (!CAT[cls] && cls.includes(':')) cls = cls.split(':')[0].trim();
     items.push(mkItem({ id, code: r[col.code] || '', brand, cls: CAT[cls] ? cls : 'OTHER', desc, unit: r[col.unit] || '', ns: num(r[col.ns]), onhand: num(r[col.onhand]), avail: num(r[col.avail]), src: 'list', wh: wh[id] }));
   });
-  // warehouse-only items
-  Object.values(wh).forEach(w => {
+  // warehouse-only items (never in End of Year: only what is on the official list is counted)
+  if (MODE !== 'eoy' || !seen.size) Object.values(wh).forEach(w => {
     if (seen.has(w.id)) return; seen.add(w.id);
     const cat = WH_SUB_TO_CAT[w.sub] || WH_GROUP_TO_CAT[w.group] || 'OTHER';
     const brand = brandOf('', w.model + ' ' + (w.sub || ''));
@@ -841,7 +842,7 @@ S.sync = JSON.parse(localStorage.getItem('sc.sync') || '{}');
 const saveSync = () => localStorage.setItem('sc.sync', JSON.stringify(S.sync));
 const tf = (k, o) => t(k).replace(/\{(\w+)\}/g, (_, x) => o[x]);
 function sendInfo() {
-  const done = Object.entries(S.counts).filter(([, c]) => c.done);
+  const done = Object.entries(S.counts).filter(([id, c]) => c.done && !offList(id));
   const fresh = done.filter(([, c]) => !c.sent || c.sent < c.ts).length;
   $('#sendInfo').textContent = S.sync[LK('lastAt')] ? `${t('lastSent')} ${stamp(S.sync[LK('lastAt')])} · ${fresh} ${t('newSince')}` : t('notSent');
 }
@@ -857,8 +858,10 @@ async function postJSON(url, body) {
     try { return JSON.parse(txt); } catch (_) { throw new Error(res.status + ' ' + txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 120)); }
   } finally { clearTimeout(tm); }
 }
+/* End of Year: only items of the official list go to the sheet */
+const offList = id => MODE === 'eoy' && S.items.some(i => i.src === 'list') && (S.byId[id] || {}).src !== 'list';
 function payloadCounts() {
-  return Object.entries(S.counts).filter(([, c]) => c.done).map(([id, c]) => {
+  return Object.entries(S.counts).filter(([id, c]) => c.done && !offList(id)).map(([id, c]) => {
     const it = S.byId[id];
     if (MODE === 'mibet') return { id, product: it ? it.product : id.replace(/^\w+:/, ''), side: it ? it.side : id.split(':')[0], lines: c.lines.map(([m, q]) => [num(m) ?? 1, num(q) ?? 0]), note: c.note || '', done: true };
     return { id, model: it ? (it.wh ? it.wh.model : `${it.brand} ${it.title}`) : id, lines: c.lines.map(([m, q]) => [num(m) ?? 1, num(q) ?? 0]), time: stamp(c.ts), note: c.note || '', done: true };
@@ -876,7 +879,8 @@ async function sendToSheet() {
     if (!r.ok) throw new Error(r.error || 'error');
     const now = Date.now(); counts.forEach(c => { if (S.counts[c.id]) S.counts[c.id].sent = now; });
     saveCounts(); S.sync[LK('lastAt')] = now; saveSync(); sendInfo();
-    toast(tf('sentOk', { u: r.updated, a: r.added }));
+    const off = S.custom.filter(c => S.counts[c.id] && S.counts[c.id].done && offList(c.id)).length;
+    toast(tf('sentOk', { u: r.updated, a: r.added }) + (off ? ' · ' + tf('offNotSent', { n: off }) : ''));
   } catch (e) { toast(t('sendFail') + ' ' + (e.name === 'AbortError' ? 'timeout' : e.message)); }
 }
 async function testConn() {
@@ -1042,7 +1046,7 @@ async function loadSheetValues(ask) {
     if (mode !== MODE) return;
     let n = 0;
     Object.entries(r.values || {}).forEach(([id, lines]) => {
-      if (S.counts[id] || !lines.length) return;      // never touch what this phone has
+      if (S.counts[id] || !lines.length || offList(id)) return;      // never touch what this phone has
       const c = { lines, done: false, note: '', ts: 0, u: 1 }; c.seed = liveSig(c);
       S.counts[id] = c; n++;
     });
