@@ -79,6 +79,13 @@ main{padding:6px 12px 120px}
 .item{display:flex;align-items:stretch;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-bottom:8px;box-shadow:var(--shadow)}
 .item.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
 .check{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:transparent;display:grid;place-items:center;align-self:center;padding:0}
+.item.part{border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.item.part .check{border-color:var(--warn);background:linear-gradient(90deg,var(--warn) 50%,transparent 50%)}
+.qty b.part,.qty small.part{color:var(--warn)}
+.cinfo{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.cinfo.part{color:var(--warn)}
+.cinfo.part .linkbtn{display:none}
+.btn.part{background:var(--warn-bg);color:var(--warn)}
 .item.done .check{background:var(--ok);border-color:var(--ok);color:#fff}
 .body{flex:1;min-width:0}
 .title{font-weight:600;font-size:15px}
@@ -192,6 +199,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   <div class="seg" id="statusSeg">
     <button data-s="all" class="on" data-t="fAll">Todos</button>
     <button data-s="pending" data-t="fPending">Pendentes</button>
+    <button data-s="part"><span data-t="fPart">Parciais</span> <b id="nPart"></b></button>
     <button data-s="done" data-t="fDone">Contados</button>
     <button data-s="diff" data-t="fDiff">Com diferença</button>
   </div>
@@ -212,6 +220,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   <button class="linkbtn hidden" id="cRename">✎ <span data-t="rename">Rename nickname</span></button>
   <div class="clive hidden" id="cLive"></div>
   <div class="sys" id="cSys"></div>
+  <div class="cinfo hidden" id="cInfo"><span></span> <button class="linkbtn" id="cClear" data-t="clearLines">Limpar e começar do zero</button></div>
   <div class="lhead"><span data-t="lPacks">Qtd (caixa/pallet)</span><span></span><span data-t="lPer">Itens por pack</span><span style="text-align:right">=</span><span></span></div>
   <div id="cLines"></div>
   <button class="btn block" id="cAdd" style="margin-top:4px">+ <span data-t="addLine">Adicionar linha</span></button>
@@ -221,9 +230,10 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   <div class="row" style="margin-top:12px">
     <button class="btn" id="cZero" data-t="zero">Não tem (0)</button>
     <button class="btn danger hidden" id="cUndo" data-t="unmark">Desmarcar</button>
+    <button class="btn" id="cCancel" data-t="cancel">Cancelar</button>
   </div>
   <div class="row" style="margin-top:8px">
-    <button class="btn" id="cCancel" data-t="cancel">Cancelar</button>
+    <button class="btn part" id="cPart" data-t="savePart">Salvar parcial</button>
     <button class="btn ok" id="cSave" data-t="save">Salvar ✓ contado</button>
   </div>
 </div>
@@ -277,7 +287,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 <script src="data/warehouse.js"></script>
 <script>
 /* ======================= CONFIG ======================= */
-const APP_VERSION = '1.6.2';
+const APP_VERSION = '1.7.0';
 /* two counts in the same sheet: weekly and end of year (each pair = list tab + count tab) */
 const MODES = { weekly: { tab: 'Stock Count - Warehouse' }, eoy: { tab: 'EOY Stock Count - Warehouse 2026' }, mibet: { tab: 'Mibet end monthly inventory' } };
 let MODE = MODES[localStorage.getItem('sc.mode')] ? localStorage.getItem('sc.mode') : 'weekly';
@@ -288,7 +298,7 @@ const SLOTS = 12; // columns F..Q in the sheet
 
 /* ======================= i18n ======================= */
 const T = {
-  pt:{appTitle:'Contagem de Estoque',sTotal:'Itens',sDone:'Contados',sPend:'Pendentes',sDiff:'Diferença',fAll:'Todos',fPending:'Pendentes',fDone:'Contados',fDiff:'Com diferença',export:'Exportar',
+  pt:{appTitle:'Contagem de Estoque',sTotal:'Itens',sDone:'Contados',sPend:'Pendentes',sDiff:'Diferença',fAll:'Todos',fPending:'Pendentes',fDone:'Contados',fPart:'Parcial',partial:'Parcial',savePart:'Salvar parcial',joined:'{name} também salvou este item. Juntei as linhas: confira e salve de novo.',savedPart:'Parcial salvo, continua pendente',partDone:'Contagem fechada:',partEmpty:'Digite uma quantidade primeiro',partInfo:'◐ Contagem parcial ({t}). Continue na próxima linha.',prevInfo:'Valores da contagem anterior.',clearLines:'Limpar e começar do zero',sendPart:'{n} itens parciais não serão enviados: termine e marque ✓ primeiro.',fDiff:'Diferença',export:'Exportar',
     lPacks:'Qtd (caixa/pallet)',lPer:'Itens por pack',addLine:'Adicionar linha',totalUnits:'Total contado',note:'Observação',zero:'Não tem (0)',unmark:'Desmarcar',cancel:'Cancelar',save:'Salvar ✓ contado',
     menu:'Menu',secExport:'Exportar',expSheet:'Planilha (formato 2 linhas)',expSheetD:'CSV igual à aba “Stock Count - Warehouse”: linha 1 multiplicador, linha 2 itens por pack',copySheet:'Copiar para colar na planilha',copySheetD:'Mesmo formato 2 linhas, pronto para Ctrl+V no Google Sheets',expSummary:'Resumo (1 linha por item)',expSummaryD:'Total contado, sistema, diferença, hora e detalhamento',
     secTeam:'Equipe / backup',backup:'Salvar backup da contagem',backupD:'Arquivo .json para juntar contagens de vários celulares',import:'Juntar contagem de outro celular',importD:'Importa um backup .json (mantém o mais recente de cada item)',addItem:'Adicionar item fora da lista',addItemD:'Para algo encontrado no galpão que não está cadastrado',
@@ -298,7 +308,7 @@ const T = {
     updated:'Lista atualizada',offline:'Sem internet — usando lista salva de',snapshot:'Usando lista embutida (offline)',offlineNoData:'Sem internet e nenhuma lista salva ainda. Conecte-se uma vez para baixar a lista.',loading:'Carregando lista…',items:'itens',noResults:'Nada encontrado.',addThis:'Adicionar como item fora da lista',
     copied:'Copiado! Cole na planilha com Ctrl+V',send:'Enviar para a planilha Google',conn:'Conexão com a planilha Google',connD:'URL e chave do Apps Script',connUrl:'URL do Apps Script',connKey:'Chave',testConn:'Testar conexão',shareConn:'Copiar link p/ equipe',needConn:'Configure a conexão com a planilha primeiro (Ajustes)',modeWeekly:'Semanal',modeEoy:'Final de ano',modeMibet:'Mibet',lastCount:'Última contagem',products:'produtos',sProducts:'Produtos',sideStock:'estoque',eoyNeedConn:'Esta lista vem pela conexão com a planilha. Abra o link da equipe ou configure no menu.',sendQ:'Enviar {n} itens contados para a aba “{tab}”? As linhas desses itens serão substituídas.',sending:'Enviando…',sentOk:'Planilha atualizada: {u} atualizados, {a} adicionados',offNotSent:'{n} fora da lista oficial, não enviados',sendFail:'Falha ao enviar:',connOk:'Conectado:',connLinkCopied:'Link copiado. Quem abrir esse link já fica conectado.',connSaved:'Conexão salva',nothingToSend:'Nenhum item contado ainda',lastSent:'Último envio',newSince:'novos/alterados desde então',notSent:'Grava na aba de contagem; as fórmulas da planilha atualizam sozinhas',saved:'Salvo',resetQ:'Apagar todas as contagens {mode} deste aparelho?\n\nAs outras contagens ({others}) NÃO serão apagadas.\nFaça um backup antes se precisar.',resetDone:'Contagem {mode} zerada',imported:'Contagens juntadas:',badFile:'Arquivo inválido',
     newVersion:'Nova versão disponível',update:'Atualizar',refreshing:'Atualizando lista…',countedAt:'Contado em',none:'—',ofSystem:'sistema',needName:'Digite um nome'},
-  en:{appTitle:'Stock Count',sTotal:'Items',sDone:'Counted',sPend:'Pending',sDiff:'Difference',fAll:'All',fPending:'Pending',fDone:'Counted',fDiff:'With difference',export:'Export',
+  en:{appTitle:'Stock Count',sTotal:'Items',sDone:'Counted',sPend:'Pending',sDiff:'Difference',fAll:'All',fPending:'Pending',fDone:'Counted',fPart:'Partial',partial:'Partial',savePart:'Save partial',joined:'{name} also saved this item. Lines joined: check them and save again.',savedPart:'Partial saved, still pending',partDone:'Count finished:',partEmpty:'Enter a quantity first',partInfo:'◐ Partial count ({t}). Carry on in the next line.',prevInfo:'Values from the previous count.',clearLines:'Clear and start from zero',sendPart:'{n} partial items will not be sent: finish them and tap ✓ first.',fDiff:'Difference',export:'Export',
     lPacks:'Qty (box/pallet)',lPer:'Items per pack',addLine:'Add line',totalUnits:'Total counted',note:'Note',zero:'None here (0)',unmark:'Unmark',cancel:'Cancel',save:'Save ✓ counted',
     menu:'Menu',secExport:'Export',expSheet:'Spreadsheet (2-row format)',expSheetD:'CSV like the “Stock Count - Warehouse” tab: row 1 multiplier, row 2 items per pack',copySheet:'Copy to paste into the sheet',copySheetD:'Same 2-row format, ready for Ctrl+V in Google Sheets',expSummary:'Summary (1 row per item)',expSummaryD:'Counted total, system, difference, time and breakdown',
     secTeam:'Team / backup',backup:'Save count backup',backupD:'.json file to merge counts from several phones',import:'Merge count from another phone',importD:'Imports a .json backup (keeps the newest per item)',addItem:'Add item not on the list',addItemD:'For something found in the warehouse that is not registered',
@@ -507,6 +517,8 @@ async function loadData(manual) {
 
 /* ======================= COUNT LOGIC ======================= */
 const lineTotal = lines => (lines || []).reduce((s, [m, q]) => s + ((num(m) ?? 0) * (num(q) ?? 0)), 0);
+/* partial = saved while still counting: keeps its lines, stays pending, is not sent to the sheet */
+const isPart = c => !!(c && c.part && !c.done);
 const visibleItems = () => S.items.filter(i => S.opt.wh || i.src !== 'wh');
 function diffOf(it) {
   const c = S.counts[it.id]; if (!c || !c.done) return null;
@@ -528,6 +540,7 @@ function filtered() {
     if (S.f.brand !== 'ALL' && it.brand !== S.f.brand) return false;
     const c = S.counts[it.id]; const done = !!(c && c.done);
     if (S.f.status === 'pending' && done) return false;
+    if (S.f.status === 'part' && !isPart(c)) return false;
     if (S.f.status === 'done' && !done) return false;
     if (S.f.status === 'diff') { const d = diffOf(it); if (d == null || d === 0) return false; }
     return toks.every(tk => typeof tk === 'string' ? it.hay.includes(tk) : tk.test(it.hay));
@@ -546,6 +559,8 @@ function render() {
   }
   $('#sTotal').nextElementSibling.textContent = t(MODE === 'mibet' ? 'sProducts' : 'sTotal'); $('#sTotal').textContent = total; $('#sDone').textContent = done; $('#sPend').textContent = total - done; $('#sDiff').textContent = diffs;
   const pct = total ? Math.round(done / total * 100) : 0; $('#pbar').style.width = pct + '%'; $('#mbar').style.width = pct + '%'; $('#ppct').textContent = pct + '%';
+
+  const np = vis.filter(i => isPart(S.counts[i.id])).length; $('#nPart').textContent = np || '';
 
   // category chips
   const cats = {}; vis.forEach(i => cats[i.cls] = (cats[i.cls] || 0) + 1);
@@ -584,6 +599,7 @@ function itemHTML(it) {
   const d = diffOf(it);
   let qty = `<b class="none">${t('none')}</b>`;
   if (done) qty = `<b>${fmt(tot)}</b>`;
+  else if (isPart(c)) qty = `<b class="part">${fmt(tot)}</b><small class="part">${t('partial')}</small>`;
   else if (c && c.lines && c.lines.length) qty = `<b class="prev">${fmt(tot)}</b><small>${t('prevVal')}</small>`;
   let sys = '';
   if (S.opt.sys && it.src === 'list') sys = `<small>${it.side ? t('lastCount') : t('ofSystem')}: ${fmt(it.ns ?? 0)}</small>`;
@@ -595,8 +611,8 @@ function itemHTML(it) {
     it.src === 'wh' ? `<span class="tag nl">${t('notInList')}</span>` : it.src === 'custom' ? `<span class="tag nl">${t('custom')}</span>` : '',
     ...now.map(n => `<span class="tag live">● ${esc(n)} ${t('countingNow')}</span>`)
   ].join('');
-  const meta = [it.side ? '' : `ID ${esc(it.id)}`, it.code ? esc(it.code) : '', done && c.ts ? '✓ ' + stamp(c.ts) + (liveOn() && c.by ? ' · ' + esc(c.by) : '') : ''].filter(Boolean).join(' · ');
-  return `<div class="item ${done ? 'done' : ''}" data-id="${esc(it.id)}">
+  const meta = [it.side ? '' : `ID ${esc(it.id)}`, it.code ? esc(it.code) : '', (done || isPart(c)) && c.ts ? (done ? '✓ ' : '◐ ') + stamp(c.ts) + (liveOn() && c.by ? ' · ' + esc(c.by) : '') : ''].filter(Boolean).join(' · ');
+  return `<div class="item ${done ? 'done' : isPart(c) ? 'part' : ''}" data-id="${esc(it.id)}">
     <button class="check" data-check="${esc(it.id)}" aria-label="check">${done ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>' : ''}</button>
     <div class="body"><div class="title">${it.side ? `<span class="side ${it.side}">${esc(it.title)}</span>${esc(t('sideStock'))}` : `<span class="br">${esc(it.brand)}</span> ${esc(it.title)}`}</div>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
@@ -622,6 +638,13 @@ function openCount(id) {
   $('#cLive').textContent = others.length ? '● ' + tf('othersCounting', { name: others.join(', ') }) : '';
   $('#cLive').classList.toggle('hidden', !others.length);
   livePoll(true);
+  // partial: next free line ready for what is found in the next area
+  const part = isPart(c), prev = !!(c && !c.done && !part && c.lines && c.lines.length);
+  if (part && c.lines.length) S.draft.push(['1', '']);
+  $('#cZero').classList.toggle('hidden', part && lineTotal(c.lines) > 0);   // would wipe the partial
+  $('#cInfo').classList.toggle('hidden', !part && !prev); $('#cInfo').classList.toggle('part', part);
+  $('#cInfo span').textContent = part ? tf('partInfo', { t: stamp(c.ts) + (liveOn() && c.by ? ' · ' + c.by : '') }) : t('prevInfo');
+  S.openSig = c ? liveSig(c) : ''; S.openLines = ((c && c.lines) || []).map(l => l.join('×'));
   renderLines(); openSheet('#countSheet');
   setTimeout(() => { const ins = document.querySelectorAll('#cLines input'); const first = [...ins].find(i => !i.value) || ins[0]; first && first.focus(); }, 280);
 }
@@ -644,12 +667,23 @@ function updTotal() {
     $('#cDiff').textContent = '';
   } else { $('#cSys').innerHTML = ''; $('#cDiff').textContent = it && it.src !== 'list' ? t('notInList') : ''; }
 }
-function saveCount(zero) {
+$('#cClear').onclick = () => { S.draft = [['1', '']]; renderLines(); $('#cInfo').classList.add('hidden'); document.querySelectorAll('#cLines input')[1].focus(); };
+function saveCount(zero, part) {
   const id = S.editing; if (!id) return;
   let lines = S.draft.filter(([m, q]) => num(q) != null || (num(m) != null && num(m) !== 1));
+  const cur = S.counts[id];
+  if ((cur ? liveSig(cur) : '') !== S.openSig) {   // a teammate saved this item meanwhile: join, never overwrite
+    const base = S.openLines.slice(), theirs = ((cur && cur.lines) || []).map(l => [...l]);
+    const mine = zero ? [] : lines.map(([m, q]) => [String(num(m) ?? 1), String(num(q) ?? 0)]).filter(l => { const i = base.indexOf(l.join('×')); if (i >= 0) base.splice(i, 1); return i < 0; });
+    S.draft = theirs.concat(mine); if (!S.draft.length) S.draft.push(['1', '']);
+    S.openSig = cur ? liveSig(cur) : ''; S.openLines = theirs.map(l => l.join('×'));
+    renderLines(); return toast(tf('joined', { name: (cur && cur.by) || '?' }));
+  }
   if (zero) lines = [];
-  S.counts[id] = { lines: lines.map(([m, q]) => [String(num(m) ?? 1), String(num(q) ?? 0)]), done: true, ts: Date.now(), note: $('#cNote').value.trim() };
-  saveCounts(); closeSheets(); render(); toast(t('saved') + ' · ' + fmt(lineTotal(S.counts[id].lines)));
+  if (part && !lines.length) return toast(t('partEmpty'));
+  S.counts[id] = { lines: lines.map(([m, q]) => [String(num(m) ?? 1), String(num(q) ?? 0)]), done: !part, ts: Date.now(), note: $('#cNote').value.trim() };
+  if (part) S.counts[id].part = true;
+  saveCounts(); closeSheets(); render(); toast((part ? t('savedPart') : t('saved')) + ' · ' + fmt(lineTotal(S.counts[id].lines)));
 }
 
 /* ======================= EXPORT ======================= */
@@ -759,11 +793,11 @@ function doAction(act) {
   else if (act === 'shareConn') shareConn();
   else if (act === 'loadSheet') { closeSheets(); loadSheetValues(true); }
   else if (act === 'newCount') {
-    const n = Object.values(S.counts).filter(c => c.done).length;
+    const n = Object.values(S.counts).filter(c => c.done || isPart(c)).length;
     const o = { mode: modeName(MODE), n };
     if (!n) return toast(t('nothingToSend'));
     if (confirm(tf('newCountQ', o) + (liveOn() ? t('liveAll') : ''))) {   // keeps lines/notes, only unmarks; other modes untouched
-      Object.values(S.counts).forEach(c => { c.done = false; });
+      Object.values(S.counts).forEach(c => { c.done = false; delete c.part; });
       saveCounts(); delete S.sync[LK('lastAt')]; saveSync();
       closeSheets(); render(); resetLabel(); toast(tf('newCountDone', o));
     }
@@ -795,7 +829,7 @@ $('#list').onclick = e => {
   const ck = e.target.closest('[data-check]');
   if (ck) { const id = ck.dataset.check; const c = S.counts[id];
     if (c && c.done) { c.done = false; saveCounts(); render(); }
-    else if (c && c.lines && c.lines.length) { c.done = true; c.ts = Date.now(); saveCounts(); render(); toast(t('sameAsLast') + ' ' + fmt(lineTotal(c.lines))); }
+    else if (c && c.lines && c.lines.length) { c.done = true; c.ts = Date.now(); const wasPart = c.part; saveCounts(); render(); toast((wasPart ? t('partDone') : t('sameAsLast')) + ' ' + fmt(lineTotal(c.lines))); }
     else openCount(id); return; }
   const it = e.target.closest('.item'); if (it) openCount(it.dataset.id);
 };
@@ -808,6 +842,7 @@ $('#cLines').addEventListener('keydown', e => {
 $('#cLines').onclick = e => { const d = e.target.closest('[data-del]'); if (!d) return; S.draft.splice(+d.dataset.del, 1); if (!S.draft.length) S.draft.push(['1', '']); renderLines(); };
 $('#cAdd').onclick = () => { S.draft.push(['', '']); renderLines(); const ins = document.querySelectorAll('#cLines input'); ins[ins.length - 2].focus(); };
 $('#cSave').onclick = () => saveCount(false);
+$('#cPart').onclick = () => saveCount(false, true);
 $('#cZero').onclick = () => saveCount(true);
 $('#cCancel').onclick = closeSheets;
 $('#cUndo').onclick = () => { const c = S.counts[S.editing]; if (c) { c.done = false; saveCounts(); } closeSheets(); render(); };
@@ -872,7 +907,8 @@ async function sendToSheet() {
   if (!S.sync.url || !S.sync.key) { toast(t('needConn')); openSheet('#menuSheet'); setTimeout(() => $('#connBox').scrollIntoView({ behavior: 'smooth' }), 300); return; }
   const counts = payloadCounts();
   if (!counts.length) return toast(t('nothingToSend'));
-  if (!confirm(tf('sendQ', { n: counts.length, tab: MODES[MODE].tab }))) return;
+  const np = Object.entries(S.counts).filter(([id, c]) => isPart(c) && !offList(id)).length;
+  if (!confirm(tf('sendQ', { n: counts.length, tab: MODES[MODE].tab }) + (np ? '\n\n' + tf('sendPart', { n: np }) : ''))) return;
   closeSheets(); toast(t('sending'));
   try {
     const r = await postJSON(S.sync.url, { key: S.sync.key, mode: MODE, counts });
@@ -941,7 +977,7 @@ S.live = Object.assign({ on: true, name: '' }, JSON.parse(localStorage.getItem('
 S.liveOnline = {}; S.liveOk = true;
 const saveLive = () => localStorage.setItem('sc.live', JSON.stringify(S.live));
 const liveOn = () => !!(S.live.on && S.live.name && S.sync.url && S.sync.key);
-const liveSig = c => JSON.stringify([c.lines || [], !!c.done, c.note || '']);
+const liveSig = c => JSON.stringify([c.lines || [], !!c.done, c.note || ''].concat(c.part ? [1] : []));   // flag only when set: old signatures stay valid
 const liveSnap = () => { try { return JSON.parse(localStorage.getItem(LK('sc.liveSnap')) || '{}'); } catch (_) { return {}; } };
 const saveSnap = s => localStorage.setItem(LK('sc.liveSnap'), JSON.stringify(s));
 const liveUrl = q => S.sync.url + (S.sync.url.includes('?') ? '&' : '?') + q + '&key=' + encodeURIComponent(S.sync.key);
@@ -991,7 +1027,8 @@ async function livePush() {
     const seed = c.seed && c.seed === sg;          // untouched value loaded from the sheet
     if (!seed) { delete c.seed; c.u = now; c.by = S.live.name; }
     snap[id] = sg;
-    changes.push({ id, u: seed ? (c.u || 1) : now, c: { lines: c.lines, done: !!c.done, note: c.note || '', ts: c.ts || (seed ? 0 : now) } });
+    const lc = { lines: c.lines, done: !!c.done, note: c.note || '', ts: c.ts || (seed ? 0 : now) }; if (c.part) lc.part = true;
+    changes.push({ id, u: seed ? (c.u || 1) : now, c: lc });
   });
   Object.keys(snap).forEach(id => { if (!S.counts[id]) { changes.push({ id, u: now, c: null }); delete snap[id]; } });
   if (!changes.length) return;
